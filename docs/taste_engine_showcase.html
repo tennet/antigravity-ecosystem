@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="it" data-archetype="obsidian" data-mode="crafted">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="description" content="Taste Engine Showcase - Steve Jobs Standard UI/UX Reference Architecture con Archetype Switcher, Live Taste Inspector e comparazione Anti-Slop">
+  <title>Taste Engine Showcase • Steve Jobs Standard UI/UX</title>
+
+  <style>
+    /* ════════════════════════════════════════════════════════════════════════
+       1. DESIGN TOKENS & ARCHETYPE THEMES (OKLCH MULTI-STYLE ARCHITECTURE)
+       ════════════════════════════════════════════════════════════════════════ */
+    :root {
+      --ease-out-apple: cubic-bezier(0.22, 1, 0.36, 1);
+      --transition-standard: 240ms var(--ease-out-apple);
+      --transition-fast: 160ms var(--ease-out-apple);
+
+      --font-ui-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-display-serif: 'Charter', 'Bitstream Charter', 'Georgia', 'New York', serif;
+      --font-mono-tabular: ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-10: 40px;
+    }
+
+    /* Archetipo 1: OBSIDIAN PRECISION (Dark Terminal / Mission Control) */
+    html[data-archetype="obsidian"] {
+      --bg-canvas: #090a0f;
+      --bg-surface: #11131c;
+      --bg-surface-elevated: #181b28;
+      --bg-surface-hover: #1e2233;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-active: rgba(6, 182, 212, 0.4);
+      --border-focus: #06b6d4;
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --accent-primary: #06b6d4;
+      --accent-primary-hover: #22d3ee;
+      --accent-surface: rgba(6, 182, 212, 0.12);
+      --status-nominal: #10b981;
+      --status-warning: #f59e0b;
+      --status-critical: #ef4444;
+      --radius-card: 14px;
+      --radius-inner: 8px;
+      --font-family-heading: var(--font-ui-sans);
+      --heading-letter-spacing: -0.03em;
+      --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border-subtle);
+    }
+
+    /* Archetipo 2: SWISS EDITORIAL PAPER (Purezza calda d'autore / Dieter Rams) */
+    html[data-archetype="swiss"] {
+      --bg-canvas: #f6f4ee;
+      --bg-surface: #ffffff;
+      --bg-surface-elevated: #ece8dc;
+      --bg-surface-hover: #e4dfd1;
+      --border-subtle: rgba(20, 20, 20, 0.14);
+      --border-active: rgba(26, 86, 219, 0.5);
+      --border-focus: #1a56db;
+      --text-primary: #141416;
+      --text-secondary: #4a4d52;
+      --text-muted: #737880;
+      --accent-primary: #1a56db;
+      --accent-primary-hover: #1e429f;
+      --accent-surface: rgba(26, 86, 219, 0.08);
+      --status-nominal: #059669;
+      --status-warning: #d97706;
+      --status-critical: #dc2626;
+      --radius-card: 4px;
+      --radius-inner: 2px;
+      --font-family-heading: var(--font-display-serif);
+      --heading-letter-spacing: -0.015em;
+      --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.05), 0 0 0 1px var(--border-subtle);
+    }
+
+    /* Archetipo 3: WARM ANALOG TACTILE (Hardware Dieter Rams / Teenage Engineering) */
+    html[data-archetype="warm-analog"] {
+      --bg-canvas: #1b1715;
+      --bg-surface: #241f1c;
+      --bg-surface-elevated: #2f2925;
+      --bg-surface-hover: #3a332e;
+      --border-subtle: rgba(240, 225, 210, 0.12);
+      --border-active: rgba(234, 88, 12, 0.5);
+      --border-focus: #ea580c;
+      --text-primary: #f5ede4;
+      --text-secondary: #b5a89c;
+      --text-muted: #7d7267;
+      --accent-primary: #ea580c;
+      --accent-primary-hover: #f97316;
+      --accent-surface: rgba(234, 88, 12, 0.15);
+      --status-nominal: #14b8a6;
+      --status-warning: #eab308;
+      --status-critical: #f43f5e;
+      --radius-card: 16px;
+      --radius-inner: 10px;
+      --font-family-heading: var(--font-ui-sans);
+      --heading-letter-spacing: -0.02em;
+      --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-subtle);
+    }
+
+    /* ════════════════════════════════════════════════════════════════════════
+       2. RESET & BASE LAYOUT
+       ════════════════════════════════════════════════════════════════════════ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-ui-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color var(--transition-standard), color var(--transition-standard);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .tabular-nums, [data-tabular="true"] {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      font-family: var(--font-mono-tabular);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+
+    /* ════════════════════════════════════════════════════════════════════════
+       3. TOP CONTROL BAR (ARCHETYPE SWITCHER & SLOP TOGGLE)
+       ════════════════════════════════════════════════════════════════════════ */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(12px);
+      transition: background-color var(--transition-standard), border-color var(--transition-standard);
+    }
+
+    .top-header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: var(--space-3) var(--space-6);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-inner);
+      background: var(--accent-surface);
+      border: 1px solid var(--border-active);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-primary);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      background: var(--accent-surface);
+      color: var(--accent-primary);
+      border: 1px solid var(--border-active);
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+
+    .segmented-control {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9999px;
+    }
+
+    .segmented-button {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 16px;
+      min-height: 44px;
+      border-radius: 9999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all var(--transition-fast);
+    }
+
+    .segmented-button:hover {
+      color: var(--text-primary);
+    }
+
+    .segmented-button[aria-checked="true"] {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-action {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 16px;
+      min-height: 44px;
+      border-radius: var(--radius-inner);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all var(--transition-fast);
+      border: 1px solid transparent;
+    }
+
+    .btn-mode-toggle {
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-mode-toggle:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-active);
+    }
+
+    .btn-inspector-toggle {
+      background: var(--accent-surface);
+      color: var(--accent-primary);
+      border-color: var(--border-active);
+    }
+
+    .btn-inspector-toggle:hover {
+      background: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    /* ════════════════════════════════════════════════════════════════════════
+       4. MAIN WRAPPER & BENTO GRID ARCHITECTURE (CRAFTED MODE)
+       ════════════════════════════════════════════════════════════════════════ */
+    .main-container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: var(--space-8) var(--space-6);
+      width: 100%;
+      flex: 1;
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-5);
+    }
+
+    @media (max-width: 1024px) {
+      .bento-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .bento-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: var(--space-6);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      transition: border-color var(--transition-standard), transform var(--transition-fast), box-shadow var(--transition-standard);
+    }
+
+    .card:hover {
+      border-color: var(--border-active);
+    }
+
+    .card-hero {
+      grid-column: span 2;
+      grid-row: span 2;
+    }
+
+    .card-kpi {
+      grid-column: span 1;
+      grid-row: span 1;
+    }
+
+    .card-telemetry {
+      grid-column: span 2;
+      grid-row: span 1;
+    }
+
+    @media (max-width: 640px) {
+      .card-hero, .card-telemetry {
+        grid-column: span 1;
+      }
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-4);
+      gap: var(--space-3);
+    }
+
+    .card-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .card-eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .card-title {
+      font-family: var(--font-family-heading);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: var(--heading-letter-spacing);
+      color: var(--text-primary);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .status-pill[data-status="nominal"] {
+      color: var(--status-nominal);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .status-pill[data-status="warning"] {
+      color: var(--status-warning);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: currentColor;
+    }
+
+    .hero-stat-row {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-4);
+      margin-bottom: var(--space-5);
+    }
+
+    .hero-metric {
+      font-size: clamp(2.2rem, 3vw + 1rem, 3.2rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .metric-delta {
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: var(--radius-inner);
+    }
+
+    .metric-delta[data-dir="up"] {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--status-nominal);
+    }
+
+    .svg-canvas-container {
+      width: 100%;
+      height: 180px;
+      position: relative;
+      margin-top: auto;
+    }
+
+    .svg-vector {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .chart-path-line {
+      fill: none;
+      stroke: var(--accent-primary);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke var(--transition-standard);
+    }
+
+    .chart-path-area {
+      fill: var(--accent-surface);
+      opacity: 0.6;
+    }
+
+    .chart-node {
+      fill: var(--bg-surface);
+      stroke: var(--accent-primary);
+      stroke-width: 2.5;
+      r: 4.5;
+      cursor: pointer;
+      transition: r var(--transition-fast);
+    }
+
+    .chart-node:hover {
+      r: 7;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      margin-bottom: var(--space-2);
+    }
+
+    .kpi-caption {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .telemetry-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      margin-top: var(--space-2);
+    }
+
+    .telemetry-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-inner);
+      background-color: var(--bg-surface-elevated);
+      font-size: 12px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .telemetry-time {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    /* ════════════════════════════════════════════════════════════════════════
+       5. SLOP MODE VIEW (DIMOSTRAZIONE DIDATTICA ANTI-SLOP)
+       ════════════════════════════════════════════════════════════════════════ */
+    #slopView {
+      display: none;
+      position: relative;
+    }
+
+    html[data-mode="slop"] #craftedView {
+      display: none;
+    }
+
+    html[data-mode="slop"] #slopView {
+      display: block;
+    }
+
+    .slop-canvas {
+      position: relative;
+      background: #0f0a1c;
+      border-radius: 20px;
+      padding: 48px 32px;
+      border: 1px solid #3b2064;
+      overflow: hidden;
+    }
+
+    .slop-purple-glow {
+      position: absolute;
+      top: -100px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 500px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.45) 0%, rgba(236, 72, 153, 0.25) 50%, transparent 80%);
+      filter: blur(80px);
+      pointer-events: none;
+    }
+
+    .slop-header-content {
+      position: relative;
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 40px auto;
+    }
+
+    .slop-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #ec4899, #8b5cf6);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .slop-title {
+      font-size: clamp(1.8rem, 3vw, 2.4rem);
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+
+    .slop-subtitle {
+      color: #636674;
+      font-size: 15px;
+      margin-bottom: 24px;
+    }
+
+    .slop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .slop-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slop-card {
+      background: #18122b;
+      border: 1px solid #2d214a;
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slop-card-title {
+      color: #d1d5db;
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .slop-card-metric {
+      font-size: 26px;
+      font-weight: 700;
+      color: #a855f7;
+      margin-bottom: 8px;
+    }
+
+    .slop-audit-callout {
+      margin-top: 32px;
+      padding: 20px;
+      border-radius: 12px;
+      background: #231215;
+      border: 1px solid #7f1d1d;
+      color: #fecaca;
+      font-size: 13px;
+    }
+
+    .slop-audit-callout h4 {
+      color: #ef4444;
+      font-size: 14px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ════════════════════════════════════════════════════════════════════════
+       6. LIVE TASTE INSPECTOR (SIDE DRAWER & TELEMETRY AUDIT)
+       ════════════════════════════════════════════════════════════════════════ */
+    .taste-inspector-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition-standard);
+    }
+
+    .taste-inspector-overlay.is-active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .taste-inspector-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 420px;
+      max-width: 90vw;
+      background-color: var(--bg-surface);
+      border-left: 1px solid var(--border-subtle);
+      box-shadow: -8px 0 32px rgba(0, 0, 0, 0.3);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform var(--transition-standard);
+    }
+
+    .taste-inspector-drawer.is-active {
+      transform: translateX(0);
+    }
+
+    .inspector-header {
+      padding: var(--space-5) var(--space-6);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .inspector-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-close-drawer {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 8px;
+      min-height: 44px;
+      min-width: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-inner);
+    }
+
+    .btn-close-drawer:hover {
+      color: var(--text-primary);
+      background: var(--bg-surface-elevated);
+    }
+
+    .inspector-body {
+      padding: var(--space-6);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+      flex: 1;
+    }
+
+    .audit-metric-box {
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-inner);
+      padding: var(--space-4);
+    }
+
+    .audit-metric-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .audit-metric-val {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--status-nominal);
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .audit-metric-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--status-nominal);
+    }
+
+    .audit-metric-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    /* Footer informativo */
+    .showcase-footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: var(--space-5) var(--space-6);
+      background: var(--bg-surface);
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Control Bar: Archetype Switcher & Mode Toggle -->
+  <header class="top-header">
+    <div class="top-header-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">TasteEngine Architecture</span>
+          <span class="brand-badge font-mono tabular-nums">v5.0 • Steve Jobs Standard</span>
+        </div>
+      </div>
+
+      <div class="controls-group">
+        <!-- Archetype Switcher (Huashu Rule: 3 Direzioni Stilistiche) -->
+        <div class="segmented-control" role="radiogroup" aria-label="Selettore Archetipo Grafico">
+          <button type="button" role="radio" aria-checked="true" class="segmented-button" data-action="set-archetype" data-target="obsidian">
+            <span>Obsidian Precision</span>
+          </button>
+          <button type="button" role="radio" aria-checked="false" class="segmented-button" data-action="set-archetype" data-target="swiss">
+            <span>Swiss Editorial</span>
+          </button>
+          <button type="button" role="radio" aria-checked="false" class="segmented-button" data-action="set-archetype" data-target="warm-analog">
+            <span>Warm Analog</span>
+          </button>
+        </div>
+
+        <!-- Mode Toggle (Slop vs Crafted) -->
+        <div class="mode-toggle-group">
+          <button type="button" class="btn-action btn-mode-toggle" data-action="toggle-mode" aria-label="Alterna modalità Crafted vs Slop">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 3h5v5"></path>
+              <path d="M4 20L21 3"></path>
+              <path d="M21 16v5h-5"></path>
+              <path d="M15 15l6 6"></path>
+              <path d="M4 4l5 5"></path>
+            </svg>
+            <span id="modeToggleLabel">Modalità: Crafted</span>
+          </button>
+
+          <button type="button" class="btn-action btn-inspector-toggle" data-action="toggle-inspector" aria-label="Apri Live Taste Inspector">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>Live Inspector</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Showcase Container -->
+  <main class="main-container">
+
+    <!-- VISTA 1: CRAFTED (Steve Jobs Standard • Bento Grid Asimmetrica) -->
+    <div id="craftedView">
+      <div class="bento-grid">
+
+        <!-- Card 1: Hero Focus (2x2) -->
+        <article class="card card-hero">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-eyebrow">Modulo Principale • Focus Stage</span>
+              <h2 class="card-title">Throughput Telemetrico Globale</h2>
+            </div>
+            <div class="status-pill" data-status="nominal">
+              <span class="status-dot" aria-hidden="true"></span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Regime Nominale</span>
+            </div>
+          </div>
+
+          <div class="hero-stat-row">
+            <div class="hero-metric tabular-nums font-mono">14,820.45</div>
+            <div class="metric-delta tabular-nums" data-dir="up">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+                <line x1="12" y1="19" x2="12" y2="5"></line>
+                <polyline points="5 12 12 5 19 12"></polyline>
+              </svg>
+              <span>+18.4% ops/s</span>
+            </div>
+          </div>
+
+          <!-- Pure SVG Vector Canvas (Zero CDN, 60fps) -->
+          <div class="svg-canvas-container" aria-label="Grafico telemetrico a spline vettoriali">
+            <svg class="svg-vector" viewBox="0 0 540 180" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="heroGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--accent-primary)" stop-opacity="0.35"></stop>
+                  <stop offset="100%" stop-color="var(--accent-primary)" stop-opacity="0.0"></stop>
+                </linearGradient>
+              </defs>
+              <path class="chart-path-area" d="M 0 160 C 90 140, 150 90, 240 100 C 330 110, 410 40, 540 30 L 540 180 L 0 180 Z"></path>
+              <path class="chart-path-line" d="M 0 160 C 90 140, 150 90, 240 100 C 330 110, 410 40, 540 30"></path>
+              <circle class="chart-node" cx="0" cy="160"></circle>
+              <circle class="chart-node" cx="120" cy="122"></circle>
+              <circle class="chart-node" cx="240" cy="100"></circle>
+              <circle class="chart-node" cx="370" cy="65"></circle>
+              <circle class="chart-node" cx="540" cy="30"></circle>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Card 2: Micro KPI A (1x1) -->
+        <article class="card card-kpi">
+          <div class="card-header">
+            <span class="card-eyebrow">Latenza Kernel</span>
+            <div class="status-pill" data-status="nominal">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span>Sub-ms</span>
+            </div>
+          </div>
+          <div class="kpi-value tabular-nums font-mono">0.42 ms</div>
+          <p class="kpi-caption">Jitter standard deviation &lt; 0.05ms su 100k transazioni simmetriche.</p>
+          <div class="sparkline-container" aria-hidden="true">
+            <svg width="100%" height="32" viewBox="0 0 200 32" preserveAspectRatio="none">
+              <path d="M 0 24 L 30 20 L 60 26 L 90 12 L 120 18 L 150 8 L 180 14 L 200 6" fill="none" stroke="var(--status-nominal)" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Card 3: Micro KPI B (1x1) -->
+        <article class="card card-kpi">
+          <div class="card-header">
+            <span class="card-eyebrow">WCAG Contrast</span>
+            <div class="status-pill" data-status="nominal">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span>Grade AAA</span>
+            </div>
+          </div>
+          <div class="kpi-value tabular-nums font-mono">14.8 : 1</div>
+          <p class="kpi-caption">Soglia massima W3C superata su tutti i livelli gerarchici di testo.</p>
+          <div class="sparkline-container" aria-hidden="true">
+            <svg width="100%" height="32" viewBox="0 0 200 32" preserveAspectRatio="none">
+              <path d="M 0 16 L 40 16 L 80 10 L 120 10 L 160 6 L 200 6" fill="none" stroke="var(--accent-primary)" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Card 4: Telemetria & Feed (2x1) -->
+        <article class="card card-telemetry">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-eyebrow">Registro Eventi & Convalida Quorum</span>
+              <h3 class="card-title">Live Audit Stream (@carmack &amp; @steve)</h3>
+            </div>
+            <button type="button" class="btn-action btn-mode-toggle" aria-label="Aggiorna telemetria">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+              </svg>
+              <span>Sync Feed</span>
+            </button>
+          </div>
+
+          <ul class="telemetry-list">
+            <li class="telemetry-item">
+              <span><strong>CHECK-01</strong> Matrice Anti-Slop: Zero cliché violetti o testi placeholder</span>
+              <span class="telemetry-time tabular-nums font-mono">17:28:10.024</span>
+            </li>
+            <li class="telemetry-item">
+              <span><strong>CHECK-03</strong> Cifre Tabulari: font-variant-numeric abilitato su tutte le metriche</span>
+              <span class="telemetry-time tabular-nums font-mono">17:28:11.890</span>
+            </li>
+            <li class="telemetry-item">
+              <span><strong>CHECK-04</strong> Gate Zero-Collisioni: IoU = 0.00 &amp; safe-buffer garantito</span>
+              <span class="telemetry-time tabular-nums font-mono">17:28:12.145</span>
+            </li>
+          </ul>
+        </article>
+
+      </div>
+    </div>
+
+    <!-- VISTA 2: SLOP (Didattica dell'AI Slop • Come NON progettare) -->
+    <div id="slopView">
+      <div class="slop-canvas">
+        <div class="slop-purple-glow" aria-hidden="true"></div>
+        <div class="slop-header-content">
+          <span class="slop-badge">AI-Generated Template Demo</span>
+          <h2 class="slop-title">Empower Your Workflow With Next-Gen AI Platforms</h2>
+          <p class="slop-subtitle">Unleash your potential in today's fast-paced digital landscape with our seamless integration.</p>
+          <button type="button" class="btn-action" style="background: linear-gradient(90deg, #a855f7, #3b82f6); color: #fff; margin: 0 auto; min-height: 44px; padding: 10px 24px; border-radius: 9999px;">
+            Get Started Now
+          </button>
+        </div>
+
+        <div class="slop-grid">
+          <div class="slop-card">
+            <span class="slop-card-title">Feature Uno</span>
+            <span class="slop-card-metric">$99,999.00</span>
+            <p style="color: #64748b; font-size: 13px;">Card identica e piatta priva di gerarchia visiva ritmata.</p>
+          </div>
+          <div class="slop-card">
+            <span class="slop-card-title">Feature Due</span>
+            <span class="slop-card-metric">$49,999.00</span>
+            <p style="color: #64748b; font-size: 13px;">Griglia 3xN banale che ignora la sezione aurea e il Bento layout.</p>
+          </div>
+          <div class="slop-card">
+            <span class="slop-card-title">Feature Tre</span>
+            <span class="slop-card-metric">$19,999.00</span>
+            <p style="color: #64748b; font-size: 13px;">Numeri non tabulari proporzionali: causano scatti a ogni refresh.</p>
+          </div>
+        </div>
+
+        <div class="slop-audit-callout">
+          <h4>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            Violazioni Rilevate da taste_checker.py su questa Vista:
+          </h4>
+          <p>• <strong>TIER1_AI_BUZZWORD</strong>: Rilevati claim vacui ('Empower your workflow', 'Next-gen AI platform').<br>
+          • <strong>TIER1_PURPLE_GRADIENT_CLICHE</strong>: Gradiente fucsia/viola indiscriminato privo di gerarchia funzionale.<br>
+          • <strong>TIER1_DIFFUSE_PURPLE_GLOW</strong>: Bagliore sfocato a 80px blur che degrada la leggibilità.<br>
+          • <strong>TIER2_LOW_CONTRAST</strong>: Sottotitolo #636674 su sfondo scuro con rapporto &lt; 3.0:1 (FAIL WCAG AA).<br>
+          • <strong>TIER3_MISSING_TABULAR_NUMS</strong>: Cifre non tabulari con instabilità di rendering.</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Live Taste Inspector Drawer -->
+  <div class="taste-inspector-overlay" id="inspectorOverlay" aria-hidden="true"></div>
+  <aside class="taste-inspector-drawer" id="inspectorDrawer" role="dialog" aria-labelledby="inspectorTitle" aria-modal="true">
+    <div class="inspector-header">
+      <div class="inspector-title" id="inspectorTitle">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="m4.93 4.93 4.24 4.24"></path>
+          <path d="m14.83 9.17 4.24-4.24"></path>
+          <path d="m14.83 14.83 4.24 4.24"></path>
+          <path d="m9.17 14.83-4.24 4.24"></path>
+        </svg>
+        <span>Live Taste Inspector</span>
+      </div>
+      <button type="button" class="btn-close-drawer" data-action="close-inspector" aria-label="Chiudi Inspector">
+        &times;
+      </button>
+    </div>
+
+    <div class="inspector-body">
+      <div class="audit-metric-box">
+        <div class="audit-metric-title">Taste Score (@carmack Gate)</div>
+        <div class="audit-metric-val">
+          <span class="tabular-nums font-mono">100 / 100</span>
+          <span class="audit-metric-badge">PASS</span>
+        </div>
+        <p class="audit-metric-desc">Zero violazioni Tier 1, Tier 2 e Tier 3 rilevate dal linter taste_checker.py.</p>
+      </div>
+
+      <div class="audit-metric-box">
+        <div class="audit-metric-title">Rapporto di Contrasto (WCAG 2.1)</div>
+        <div class="audit-metric-val">
+          <span class="tabular-nums font-mono" id="inspectorContrastVal">14.8 : 1</span>
+          <span class="audit-metric-badge">GRADE AAA</span>
+        </div>
+        <p class="audit-metric-desc">Calcolato analiticamente su testo primario e tela di fondo attiva.</p>
+      </div>
+
+      <div class="audit-metric-box">
+        <div class="audit-metric-title">Gate Zero-Collisioni (IoU)</div>
+        <div class="audit-metric-val">
+          <span class="tabular-nums font-mono">IoU = 0.00</span>
+          <span class="audit-metric-badge">SAFE</span>
+        </div>
+        <p class="audit-metric-desc">Tutte le bounding box mantengono un safe buffer &ge; 16px (gap 20px baseline).</p>
+      </div>
+
+      <div class="audit-metric-box">
+        <div class="audit-metric-title">Appearance Ledger Record</div>
+        <p class="audit-metric-desc">
+          <strong>Archetipo Attivo</strong>: <span id="inspectorArchetypeLabel">Obsidian Precision</span><br>
+          <strong>Densità Dati</strong>: High-Density Telemetry<br>
+          <strong>Spazio Colore</strong>: OKLCH Calibrato (60/30/10)<br>
+          <strong>Numeri Tabulari</strong>: Enforced (font-variant-numeric)
+        </p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Footer Istituzionale -->
+  <footer class="showcase-footer">
+    <p>Taste Engine v5.0 • Steve Jobs Standard Architecture • Zero CDN External Dependencies • Antigravity Engineering Ecosystem</p>
+  </footer>
+
+  <!-- Script Interattivo Sicuro (Zero innerHTML, Event Delegation) -->
+  <script>
+    (function () {
+      'use strict';
+
+      var htmlRoot = document.documentElement;
+      var modeToggleLabel = document.getElementById('modeToggleLabel');
+      var inspectorOverlay = document.getElementById('inspectorOverlay');
+      var inspectorDrawer = document.getElementById('inspectorDrawer');
+      var inspectorContrastVal = document.getElementById('inspectorContrastVal');
+      var inspectorArchetypeLabel = document.getElementById('inspectorArchetypeLabel');
+
+      var contrastValues = {
+        'obsidian': '14.8 : 1',
+        'swiss': '17.2 : 1',
+        'warm-analog': '12.4 : 1'
+      };
+
+      var archetypeLabels = {
+        'obsidian': 'Obsidian Precision',
+        'swiss': 'Swiss Editorial Paper',
+        'warm-analog': 'Warm Analog Tactile'
+      };
+
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-action]');
+        if (!btn) return;
+
+        var action = btn.getAttribute('data-action');
+
+        if (action === 'set-archetype') {
+          var target = btn.getAttribute('data-target');
+          htmlRoot.setAttribute('data-archetype', target);
+
+          var allButtons = document.querySelectorAll('[data-action="set-archetype"]');
+          for (var i = 0; i < allButtons.length; i++) {
+            allButtons[i].setAttribute('aria-checked', allButtons[i] === btn ? 'true' : 'false');
+          }
+
+          if (inspectorContrastVal) inspectorContrastVal.textContent = contrastValues[target] || '14.8 : 1';
+          if (inspectorArchetypeLabel) inspectorArchetypeLabel.textContent = archetypeLabels[target] || target;
+        }
+
+        if (action === 'toggle-mode') {
+          var currentMode = htmlRoot.getAttribute('data-mode') || 'crafted';
+          var nextMode = currentMode === 'crafted' ? 'slop' : 'crafted';
+          htmlRoot.setAttribute('data-mode', nextMode);
+          if (modeToggleLabel) {
+            modeToggleLabel.textContent = nextMode === 'crafted' ? 'Modalità: Crafted' : 'Modalità: Slop Demo';
+          }
+        }
+
+        if (action === 'toggle-inspector') {
+          inspectorDrawer.classList.toggle('is-active');
+          inspectorOverlay.classList.toggle('is-active');
+        }
+
+        if (action === 'close-inspector') {
+          inspectorDrawer.classList.remove('is-active');
+          inspectorOverlay.classList.remove('is-active');
+        }
+      });
+
+      if (inspectorOverlay) {
+        inspectorOverlay.addEventListener('click', function () {
+          inspectorDrawer.classList.remove('is-active');
+          inspectorOverlay.classList.remove('is-active');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

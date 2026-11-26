@@ -97,7 +97,7 @@ try {
         }
         New-Item -ItemType Directory -LiteralPath $TmpBackupDir -Force | Out-Null
 
-        $ItemsToBackup = @("antigravity", "hooks", "profiles", "environments", "config.json", "settings.json")
+        $ItemsToBackup = @("config", "antigravity", "hooks", "profiles", "environments", "config.json", "settings.json")
         $ItemsCount = 0
 
         foreach ($Item in $ItemsToBackup) {

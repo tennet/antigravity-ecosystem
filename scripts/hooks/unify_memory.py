@@ -20,19 +20,25 @@ import re
 import sys
 from pathlib import Path
 
-RE_HOME_UNIX = re.compile(r"/Users/[a-zA-Z0-9._-]+")
+RE_HOME_UNIX = re.compile(r"/(?:Users|home)/[a-zA-Z0-9._-]+")
 RE_HOME_WIN = re.compile(r"[A-Za-z]:\\Users\\[a-zA-Z0-9._-]+")
 RE_BEARER = re.compile(r"Bearer\s+[A-Za-z0-9_\-\.]{15,}", re.IGNORECASE)
 RE_SECRET_KV = re.compile(r'(?i)\b([a-zA-Z0-9_]*?(?:api[_-]?key|token|password|secret|auth)[a-zA-Z0-9_]*)\s*[:=]\s*["\']?[a-zA-Z0-9_\-\.]{8,}["\']?')
+RE_EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+RE_CF = re.compile(r"\b[A-Z]{6}[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z]\b")
+RE_IBAN_IT = re.compile(r"\bIT[0-9]{2}[A-Z][0-9]{10}[0-9A-Z]{12}\b")
 
 
 def scrub_pii(val: object) -> object:
-    """Sanitizza percorsi locali, Bearer token e credenziali per GDPR & privacy compliance (@dpo)."""
+    """Sanitizza percorsi locali, Bearer token, credenziali e PII per GDPR & privacy compliance (@dpo)."""
     if isinstance(val, str):
         t = RE_HOME_UNIX.sub("~", val)
         t = RE_HOME_WIN.sub("~", t)
         t = RE_BEARER.sub("Bearer [REDACTED]", t)
         t = RE_SECRET_KV.sub(r"\1=[REDACTED]", t)
+        t = RE_EMAIL.sub("[REDACTED_EMAIL]", t)
+        t = RE_CF.sub("[REDACTED_CF]", t)
+        t = RE_IBAN_IT.sub("[REDACTED_IBAN]", t)
         return t
     if isinstance(val, list):
         return [scrub_pii(item) for item in val]

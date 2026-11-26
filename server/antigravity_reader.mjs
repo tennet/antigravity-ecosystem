@@ -15,11 +15,12 @@ const __dirname = path.dirname(__filename);
 
 export const CANONICAL_AGENTS = [
   'turing', 'werner', 'taylor', 'karpathy', 'linus', 'mitnick',
-  'steve', 'carmack', 'rauch', 'geohot', 'dpo', 'guido'
+  'steve', 'carmack', 'rauch', 'geohot', 'dpo', 'guido', 'qwen', 'fowler', 'aragon'
 ];
 
 export const FENICE_AGENTS = ['pacioli', 'biagi', 'munari'];
-export const ALL_STATION_AGENTS = [...CANONICAL_AGENTS, ...FENICE_AGENTS];
+export const STAMPA_AGENTS = ['ogilvy', 'godin', 'cialdini', 'vaynerchuk'];
+export const ALL_STATION_AGENTS = [...CANONICAL_AGENTS, ...FENICE_AGENTS, ...STAMPA_AGENTS];
 
 const AGENT_ALIASES = {
   'turing': 'turing',
@@ -32,6 +33,11 @@ const AGENT_ALIASES = {
   'taylor': 'taylor',
   'polyglot-backend-sage': 'taylor',
   'backend': 'taylor',
+  'fowler': 'fowler',
+  'senior-software-engineer': 'fowler',
+  'clean-code': 'fowler',
+  'refactoring': 'fowler',
+  'craftsman': 'fowler',
   'karpathy': 'karpathy',
   'andrej': 'karpathy',
   'andrej-karpathy': 'karpathy',
@@ -80,7 +86,37 @@ const AGENT_ALIASES = {
   'payroll': 'biagi',
   'munari': 'munari',
   'plain-language-simplifier': 'munari',
-  'simplifier': 'munari'
+  'simplifier': 'munari',
+  'qwen': 'qwen',
+  'qwen-code-oracle': 'qwen',
+  'qwen-specialist': 'qwen',
+  'qwen-coder': 'qwen',
+  'oracle': 'qwen',
+  'aragon': 'aragon',
+  'gemini-aragon-oracle': 'aragon',
+  'gemini-aragon': 'aragon',
+  'aragon-oracle': 'aragon',
+  'ogilvy': 'ogilvy',
+  'head-of-copywriting': 'ogilvy',
+  'copywriting': 'ogilvy',
+  'copywriter': 'ogilvy',
+  'copy': 'ogilvy',
+  'godin': 'godin',
+  'marketing-strategy-sage': 'godin',
+  'marketing-strategy': 'godin',
+  'positioning': 'godin',
+  'marketing': 'godin',
+  'cialdini': 'cialdini',
+  'conversion-persuasion-specialist': 'cialdini',
+  'conversion': 'cialdini',
+  'persuasion': 'cialdini',
+  'cro': 'cialdini',
+  'vaynerchuk': 'vaynerchuk',
+  'social-distribution-sage': 'vaynerchuk',
+  'social-distribution': 'vaynerchuk',
+  'social-media': 'vaynerchuk',
+  'social': 'vaynerchuk',
+  'distribution': 'vaynerchuk'
 };
 
 const CONV_ID_RE = /^[a-zA-Z0-9_-]{8,80}$/;
@@ -96,6 +132,7 @@ const SUBAGENT_ALIVE_WINDOW_MS = 12 * 60 * 1000;
 const FINAL_ACK_WINDOW_MS = 14 * 1000;
 const REPLY_TRANSFER_WINDOW_MS = 18 * 1000;
 const FENICE_WINDOW_MS = 15 * 60 * 1000;
+const STAMPA_WINDOW_MS = 15 * 60 * 1000;
 
 const snapshotCache = new Map();
 
@@ -328,12 +365,12 @@ function inferSpecialistFromTool(toolName, parsedArgs) {
     return 'geohot';
   }
 
-  // 5. Andrej (AI Systems, Gemini Ecosystem, Evals, LLM)
+  // 5. Andrej / Karpathy (AI Systems, Gemini Ecosystem, Evals, LLM)
   if (
     summaryStr.includes('gemini') || summaryStr.includes('eval') || summaryStr.includes('llm') ||
-    summaryStr.includes('argon') || summaryStr.includes('deep research') || pathStr.includes('evals')
+    summaryStr.includes('deep research') || pathStr.includes('evals')
   ) {
-    return 'andrej';
+    return 'karpathy';
   }
 
   // 6. DPO (GDPR & Privacy Compliance)
@@ -385,6 +422,27 @@ function inferSpecialistFromTool(toolName, parsedArgs) {
     return 'taylor';
   }
 
+  if (
+    summaryStr.includes('qwen') || summaryStr.includes('second opinion') || summaryStr.includes('secondo parere') ||
+    summaryStr.includes('oracle') || summaryStr.includes('complessità') || summaryStr.includes('asintotica') ||
+    pathStr.includes('qwen')
+  ) {
+    return 'qwen';
+  }
+
+  if (
+    summaryStr.includes('clean code') || summaryStr.includes('refactor') || summaryStr.includes('code smell') ||
+    summaryStr.includes('solid pattern') || summaryStr.includes('fowler')
+  ) {
+    return 'fowler';
+  }
+
+  if (
+    summaryStr.includes('aragon') || pathStr.includes('aragon_bridge')
+  ) {
+    return 'aragon';
+  }
+
   return null;
 }
 
@@ -399,8 +457,32 @@ function detectFeniceSignal(text, workspaceName = '') {
     hay.includes('fiscal') ||
     hay.includes('paghe') ||
     hay.includes('payroll') ||
+    hay.includes('oic 12') ||
+    hay.includes('ires') ||
+    hay.includes('irap') ||
+    hay.includes('f24') ||
+    hay.includes('ccnl') ||
+    hay.includes('partita doppia') ||
     hay.includes('reconcilebalance') ||
     hay.includes('simulatecashflow')
+  );
+}
+
+function detectStampaSignal(text, workspaceName = '') {
+  const hay = `${workspaceName} ${text || ''}`.toLowerCase();
+  return (
+    hay.includes('stampa') ||
+    hay.includes('ogilvy') ||
+    hay.includes('godin') ||
+    hay.includes('cialdini') ||
+    hay.includes('vaynerchuk') ||
+    hay.includes('copywriting') ||
+    hay.includes('copywriter') ||
+    hay.includes('landing page') ||
+    hay.includes('purple cow') ||
+    hay.includes('social media') ||
+    hay.includes('comunicazione') ||
+    hay.includes('newsletter')
   );
 }
 
@@ -479,7 +561,12 @@ function describeToolAction(toolName, parsedArgs, workspaceNames) {
 
 function inferVerdictTone(content) {
   if (!content || typeof content !== 'string') return null;
-  if (content.includes('[RESPINTO]')) return { status: 'veto', tag: '[RESPINTO]', tone: 'rose' };
+  if (content.includes('[RESPINTO]') || content.includes('[PERIMETRO VIOLABILE')) {
+    return { status: 'veto', tag: '[RESPINTO]', tone: 'rose' };
+  }
+  if (content.includes('[APPROVATO SOLO PER AMBIENTE SINTETICO]')) {
+    return { status: 'approved', tag: '[APPROVATO SOLO PER AMBIENTE SINTETICO]', tone: 'amber' };
+  }
   if (content.includes('[APPROVATO]')) return { status: 'approved', tag: '[APPROVATO]', tone: 'emerald' };
   return null;
 }
@@ -494,8 +581,8 @@ function inferLivePhase({ sessionLive, hasFinalAnswer, agents, transfers }) {
   if (hasFinalAnswer && activeKeys.every((a) => a.status === 'approved')) return 5;
   if (activeKeys.some((a) => a.key === 'guido')) return 5;
   if (activeKeys.some((a) => ['geohot', 'mitnick', 'carmack', 'rauch', 'dpo'].includes(a.key) || a.status === 'veto')) return 4;
-  if (activeKeys.some((a) => ['taylor', 'steve', 'linus', 'pacioli', 'biagi', 'munari'].includes(a.key) || a.status === 'creating' || ['edit_file', 'write_file', 'run_command'].includes(a.tool))) return 3;
-  if (activeKeys.some((a) => ['werner', 'karpathy', 'andrej'].includes(a.key))) return 2;
+  if (activeKeys.some((a) => ['taylor', 'fowler', 'steve', 'linus', 'pacioli', 'biagi', 'munari', 'ogilvy', 'godin', 'cialdini', 'vaynerchuk'].includes(a.key) || a.status === 'creating' || ['edit_file', 'write_file', 'run_command'].includes(a.tool))) return 3;
+  if (activeKeys.some((a) => ['werner', 'karpathy', 'andrej', 'qwen', 'aragon'].includes(a.key))) return 2;
   if (activeKeys.some((a) => a.status === 'inspecting' || a.tool === 'read_file' || a.tool === 'search_web')) return 1;
   if ((transfers || []).length > 0) return 1;
   return 1;
@@ -643,6 +730,7 @@ export function readLiveSnapshot(options = {}) {
         activeCount: 0, totalCount: ALL_STATION_AGENTS.length, text: 'Tutti gli agenti a riposo'
       },
       phoenix: { active: false, trigger: null, agents: FENICE_AGENTS },
+      stampa: { active: false, trigger: null, agents: STAMPA_AGENTS },
       transfers: [],
       events: [],
       snapshotDigest: 'empty'
@@ -830,6 +918,11 @@ export function readLiveSnapshot(options = {}) {
         trigger: null,
         agents: FENICE_AGENTS
       },
+      stampa: {
+        active: false,
+        trigger: null,
+        agents: STAMPA_AGENTS
+      },
       transfers: [],
       events: [],
       snapshotDigest: 'idle'
@@ -859,10 +952,16 @@ export function readLiveSnapshot(options = {}) {
   const transfers = [];
   let feniceActive = false;
   let feniceTrigger = null;
+  let stampaActive = false;
+  let stampaTrigger = null;
 
   if (detectFeniceSignal('', primaryWorkspace)) {
     feniceActive = true;
     feniceTrigger = `workspace:${primaryWorkspace}`;
+  }
+  if (detectStampaSignal('', primaryWorkspace)) {
+    stampaActive = true;
+    stampaTrigger = `workspace:${primaryWorkspace}`;
   }
 
   // Evaluate main coordinator ("turing") activity from latest transcript steps
@@ -925,6 +1024,10 @@ export function readLiveSnapshot(options = {}) {
       if (isRecent && detectFeniceSignal(step.content, primaryWorkspace)) {
         feniceActive = true;
         feniceTrigger = feniceTrigger || 'user_request_fenice';
+      }
+      if (isRecent && detectStampaSignal(step.content, primaryWorkspace)) {
+        stampaActive = true;
+        stampaTrigger = stampaTrigger || 'user_request_stampa';
       }
       events.push({
         id: `${selected.id}:step:${stepIdx}:user`,
@@ -1015,6 +1118,10 @@ export function readLiveSnapshot(options = {}) {
           feniceActive = true;
           feniceTrigger = feniceTrigger || `tool:${toolName}`;
         }
+        if (isRecent && detectStampaSignal(`${parsedArgs.Path || ''} ${parsedArgs.Role || ''} ${parsedArgs.TypeName || ''}`, '')) {
+          stampaActive = true;
+          stampaTrigger = stampaTrigger || `tool:${toolName}`;
+        }
 
         if (toolName === 'invoke_subagent') {
           const targetAgent = normalizeAgentKey(parsedArgs.TypeName, parsedArgs.Role) || 'turing';
@@ -1022,6 +1129,10 @@ export function readLiveSnapshot(options = {}) {
           if (FENICE_AGENTS.includes(targetAgent) && (nowMs - stepMs) <= FENICE_WINDOW_MS) {
             feniceActive = true;
             feniceTrigger = feniceTrigger || `agent:${targetAgent}`;
+          }
+          if (STAMPA_AGENTS.includes(targetAgent) && (nowMs - stepMs) <= STAMPA_WINDOW_MS) {
+            stampaActive = true;
+            stampaTrigger = stampaTrigger || `agent:${targetAgent}`;
           }
           if (agents[targetAgent]) {
             agents[targetAgent].role = roleLabel || agents[targetAgent].role;
@@ -1235,6 +1346,10 @@ export function readLiveSnapshot(options = {}) {
     if (FENICE_AGENTS.includes(k) && saAgeMs >= 0 && saAgeMs <= FENICE_WINDOW_MS) {
       feniceActive = true;
       feniceTrigger = feniceTrigger || `subagent:${k}`;
+    }
+    if (STAMPA_AGENTS.includes(k) && saAgeMs >= 0 && saAgeMs <= STAMPA_WINDOW_MS) {
+      stampaActive = true;
+      stampaTrigger = stampaTrigger || `subagent:${k}`;
     }
 
     const reply = childReplyInfo.get(sa.conversationId) || null;
@@ -1595,6 +1710,11 @@ export function readLiveSnapshot(options = {}) {
       trigger: feniceTrigger,
       agents: FENICE_AGENTS
     },
+    stampa: {
+      active: stampaActive,
+      trigger: stampaTrigger,
+      agents: STAMPA_AGENTS
+    },
     transfers: uniqueTransfers,
     events: cleanEvents,
     snapshotDigest: crypto
@@ -1605,6 +1725,7 @@ export function readLiveSnapshot(options = {}) {
         currentPhase,
         agents,
         feniceActive,
+        stampaActive,
         transfers: uniqueTransfers,
         eventCount: cleanEvents.length,
         tailEvents: cleanEvents.slice(-15).map((e) => `${e.id}:${e.summary}`)

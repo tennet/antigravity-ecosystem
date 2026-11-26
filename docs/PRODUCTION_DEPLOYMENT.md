@@ -32,7 +32,7 @@ Antigravity Mission Control è il centro di osservabilità e comando dell'ecosis
 |   ├── GET /          -> docs/mission_control.html (CSP SHA-256 inlined, zero-CDN, offline)   |
 |   ├── GET /healthz   -> RFC 200 OK Probe (uptime, memory_rss, active_sse, brain_readable)   |
 |   ├── GET /api/stream-> SSE Stream unbuffered (push automatico 450ms o su fs.watch)          |
-|   └── POST /api/auth-cookie -> Scambio Bearer -> HttpOnly SameSite=Strict cookie              |
+|   └── GET /api/auth-cookie -> Scambio Bearer -> HttpOnly SameSite=Strict cookie              |
 |                                                                                               |
 |  [ antigravity_reader.mjs ]                                                                   |
 |   └── Lettura Read-Only & Sanitizzata -> ~/.gemini/antigravity/brain                          |
@@ -223,7 +223,7 @@ Risposta tipo (`application/json`):
 {
   "status": "ok",
   "health": "pass",
-  "version": "v4.1.0",
+  "version": "v5.0.0",
   "uptime_s": 43200,
   "auth_required": true,
   "authRequired": true,

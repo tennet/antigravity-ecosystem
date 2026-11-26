@@ -79,3 +79,38 @@ Quando il task richiede progettazione grafica nuova, restyling o decisione estet
    - Quando presenti proposte grafiche all'utente, usa **`image-generator`** per produrre mockup 16:9 ad alta nitidezza di `2–5` direzioni distinte (mostrate in **carosello artifact**) **oppure** **`generative_ui`** per prototipi HTML/SVG interattivi cliccabili — mai solo tabelle di colori a parole.
 3. **Ispezione Render Reale**:
    - Dopo l'implementazione su app web locali (`localhost`), usa il subagente **`browser`** (Chrome DevTools / WebView) per ispezionare il rendering visivo reale (desktop + mobile), verificare allineamenti, zero overlap e contrasto prima di dichiarare pronto il design.
+
+---
+
+## 6. Framework Generative UI & Pattern OpenCodeSign ("Steve Jobs Standard")
+
+Per garantire standard grafici ed ergonomici di vertice, @steve applica le migliori metodologie open-source per coding agent:
+
+### A. Generative UI Dichiarativa (Pattern json-render & Hashbrown)
+- **Divieto di Stringhe HTML Improvvisate**: Mai emettere codice HTML assemblando frammenti di testo non strutturati.
+- **Component Trees Tipizzati**: Modella ogni vista come un albero logico di componenti (`Header`, `BentoGrid`, `StatCard`, `StreamFeed`, `InteractiveModal`) con proprietà formali, safe boundaries e tolleranze dimensionali note.
+- **Costruzione DOM Nativa**: Usa funzioni builder dedicate (`svgEl`, `makeEl`, helper DOM sicuri) che garantiscono chiusura corretta dei tag, sanitizzazione anti-XSS e compatibilità con CSP SHA-256 rigorose.
+
+### B. La Regola Huashu delle 3 Direzioni Stilistiche
+- Quando viene commissionata una nuova interfaccia, cruscotto o redesign grafico, @steve presenta **3 alternative stilistiche distinte** (es. *Obsidian Precision*, *Swiss Editorial*, *Alabaster Soft-Depth*).
+- Ciascuna opzione deve motivare:
+  1. Palette cromatica OKLCH 60/30/10 e contrasto WCAG AA.
+  2. Pairing tipografico Display/Body/Mono.
+  3. Archetipo compositivo (Bento asimmetrico vs Monolito tecnico).
+- L'utente sceglie o combina le direzioni prima della scrittura del codice definitivo.
+
+### C. Pattern Library OpenCodeSign (Linear / Stripe / Apple)
+- **Bento Grid Asimmetrica**: Griglie a 12 colonne con campiture differenziate (`col-span-8` per l'area di lavoro o hero focus, `col-span-4` per metriche live e controlli secondari).
+- **Luminous Borders & Spotlights**: Bordi a reattività graduale (`border-white/[0.08]` in idle, `border-white/[0.2]` su hover/focus).
+- **Micro-Telemetry Status Pills**: Indicatori di stato operativi con animazione pulsante (`animate-pulse` / `animate-ping`) ed etichetta testuale esplicita per non discriminare utenti con daltonismo.
+
+### D. Metric Gate Matematico "Zero-Overlap" (IoU = 0)
+- Nessun elemento grafico o testuale può invadere la bounding box di un altro elemento ($Intersection\ over\ Union = 0$).
+- Margine di respiro garantito: almeno $16\text{px}$ di spazio vuoto tra blocchi contigui.
+- Su proiezioni 2.5D isometriche e canvas SVG, il calcolo delle coordinate deve essere verificato preventivamente tramite formula geometrica, con doppio controllo algoritmico affidato a **@qwen** e test di regressione a **@carmack**.
+
+### E. Architettura Visual Pipeline (Ispirazione Flowise / LobeChat)
+- Nelle viste che monitorano flussi multi-agente o pipeline AI, l'utente deve poter visualizzare:
+  1. Lo stato di ogni agente in tempo reale (idle, working, reviewing, veto, approved).
+  2. I connettori di flusso e i pacchetti telemetrici in transito.
+  3. Il registro delle decisioni del quorum senza ricaricare la pagina (via SSE).

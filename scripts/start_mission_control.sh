@@ -49,22 +49,21 @@ fi
 if command -v lsof >/dev/null 2>&1; then
   if lsof -nP -iTCP:"${PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
     OCCUPIED_PID="$(lsof -nP -iTCP:"${PORT}" -sTCP:LISTEN -t | head -n 1 || true)"
-    if [ "${FORCE_KILL}" = "1" ] && [ -n "${OCCUPIED_PID}" ]; then
-      echo "[INFO] Chiusura del processo precedente sulla porta ${PORT} (PID ${OCCUPIED_PID})..."
-      kill -9 "${OCCUPIED_PID}" 2>/dev/null || true
-      sleep 1
-    else
-      echo "[ERROR] La porta TCP ${PORT} e' gia' occupata da un altro processo (PID ${OCCUPIED_PID:-sconosciuto}):" >&2
-      echo "        Per liberarla e avviare : ./scripts/start_mission_control.sh --force" >&2
-      echo "        Oppure chiudilo con     : kill -9 ${OCCUPIED_PID}" >&2
-      echo "        Oppure imposta PORT     : PORT=8789 ./scripts/start_mission_control.sh" >&2
-      exit 1
+    if [ -n "${OCCUPIED_PID}" ]; then
+      echo "[AUTO-RELOAD] Rilevata istanza precedente sulla porta ${PORT} (PID ${OCCUPIED_PID})."
+      echo "[AUTO-RELOAD] Chiusura automatica del processo precedente..."
+      kill -15 "${OCCUPIED_PID}" 2>/dev/null || true
+      sleep 0.5
+      if lsof -nP -iTCP:"${PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
+        kill -9 "${OCCUPIED_PID}" 2>/dev/null || true
+        sleep 0.5
+      fi
+      echo "[AUTO-RELOAD] Porta ${PORT} liberata con successo. Avvio nuova istanza unificata..."
     fi
   fi
 elif command -v ss >/dev/null 2>&1; then
   if ss -ltn | awk '{print $4}' | grep -qE "[:.]${PORT}$"; then
-    echo "[ERROR] La porta TCP ${PORT} e' gia' in ascolto (rilevato tramite ss)." >&2
-    exit 1
+    echo "[AVVISO] La porta TCP ${PORT} e' occupata (ss)." >&2
   fi
 fi
 

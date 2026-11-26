@@ -1,42 +1,46 @@
-# 🚀 Engineering Team Subagents for Antigravity AI (v5.0.0)
+# 🚀 Engineering Team Subagents for Antigravity AI (v5.1.0)
 
-[![Plugin Version](https://img.shields.io/badge/version-5.0.0-blue.svg)](plugin.json)
+[![Plugin Version](https://img.shields.io/badge/version-5.1.0-blue.svg)](plugin.json)
 [![Antigravity Compatible](https://img.shields.io/badge/Antigravity-Plugin-emerald.svg)](https://deepmind.google)
 [![Architecture](https://img.shields.io/badge/Protocol-Closed--Loop%20Dialectic-purple.svg)](#-il-protocollo-dialettico-ad-anello-chiuso)
 [![Author](https://img.shields.io/badge/Author-Manuele%20Francescon-orange.svg)](https://github.com/tennet)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Suite evoluta di **12 sub-agenti specializzati** (9 storici + **`@andrej`** / **`@karpathy`** AI/LLM Systems & Gemini Suite + **`@dpo`** Privacy, GDPR & Evidence Compliance + **`@mitnick`** Ethical Hacker / Red Team in tandem con `@linus`) per l'ingegneria del software in **Google Antigravity AI**, ideata da **Manuele Francescon** ([@tennet](https://github.com/tennet)).
+Suite evoluta di **14 Specialisti Core + `@turing` Orchestratore (15 Ruoli Core)** per l'ingegneria del software e **2 Stanze On-Demand dedicate (Stanza Fenice e Stanza Stampa)** in **Google Antigravity AI**, ideata da **Manuele Francescon** ([@tennet](https://github.com/tennet)).
 
-La v4.1.0 estende il team v4.0 inserendo il presidio offensivo difensivo (**Kevin Mitnick `@mitnick`**) a stretto contatto con **`@linus`** (infrastruttura/deploy) e **`@geohot`** (audit e veto), per sondare attivamente porte, webroot, reverse proxy, permessi e catene d'attacco prima dei rilasci.
+La **v5.1.0** consolida i 14 Specialisti Core (`@fowler`, `@qwen`, `@aragon`, `@mitnick`, `@andrej`/`@karpathy`, `@dpo` inclusi), il Motore Dual-Oracle e le due Stanze On-Demand a costo zero a riposo.
 
 ---
 
 ## 🧭 Guide & Documentazione Pratica
-- 📖 **[VADEMECUM.md](VADEMECUM.md)**: Guida pratica in linguaggio semplice con il prontuario delle frasi per ciascuno dei 12 agenti.
+- 📖 **[VADEMECUM.md](VADEMECUM.md)**: Guida pratica in linguaggio semplice con il prontuario delle frasi per tutti i ruoli Core e le Stanze.
 - 📚 **[references/INDEX.md](references/INDEX.md)**: **Il Tomo della Saggezza Ingegneristica** — i 12 volumi canonici (`01`–`12`).
 
 ---
 
-## 👥 La Squadra dei 12 Specialisti (Nomi Canonici & Alias Rapidi)
+## 👥 La Squadra Core (14 Specialisti + `@turing` = 15 Ruoli)
 
 | Agente Canonico | Alias Rapido | Ruolo Specializzato | Responsabilità Chiave |
 | :--- | :---: | :--- | :--- |
-| **[`project-orchestrator`](agents/project-orchestrator.md)** | **[`@turing`](agents/turing.md)** | **Tech Lead & Coordinatore** | Governa il flusso a 5 fasi, l'architettura a 3 livelli (Core / Skill Packs / Domain Packs), il Tie-Breaking Quorum e i quality gate. |
+| **[`project-orchestrator`](agents/project-orchestrator.md)** | **[`@turing`](agents/turing.md)** | **Tech Lead & Coordinatore** | Governa il flusso a 5 fasi, l'architettura a 3 livelli (Core / Skill Packs / Stanze On-Demand), il Tie-Breaking Quorum e i quality gate. |
 | **[`software-architect`](agents/software-architect.md)** | **[`@werner`](agents/werner.md)** | **System Architect** | Disegna moduli disaccoppiati, contratti OpenAPI/RFC 7807, Edge Zero Trust, Dual-Stack, ETL Raw Staging e streaming SSE. |
+| **[`senior-software-engineer`](agents/senior-software-engineer.md)** | **[`@fowler`](agents/fowler.md)** | **Senior Software Engineer** | Implementazione logica pura, Clean Code, SOLID e refactoring chirurgico a comportamento invariante. |
 | **[`polyglot-backend-sage`](agents/polyglot-backend-sage.md)** | **[`@taylor`](agents/taylor.md)** | **Saggio Backend & DB Master** | Rileva deterministicamente Laravel 11–13 (anche in sottocartelle/Boost), PHP 8.4, MySQL 8.4, PostgreSQL 16, SQLite WAL, Node ESM e Python stdlib. |
 | **[`ui-ux-designer`](agents/ui-ux-designer.md)** | **[`@steve`](agents/steve.md)** | **Senior Frontend Design Engineer** | Dual-Theme (**Dark Tech** + **Light Istituzionale PMI**), Blade + Tailwind v4 + Vite 8, HTML Standalone con CSP SHA-256 e `@media print`. |
 | **[`devops-infra-sage`](agents/devops-infra-sage.md)** | **[`@linus`](agents/linus.md)** | **DevOps & Infrastructure Sage** | Docker multi-arch, **Proxmox/Caddy**, **Shared Hosting StackCP Apache**, **Laravel Cloud / R2**, daemon Node.js e sync macOS/Windows. |
-| **[`ethical-hacker-redteam`](agents/ethical-hacker-redteam.md)** | **[`@mitnick`](agents/mitnick.md)** | **Ethical Hacker & Red Team** *(Nuovo)* | Tandem operativo con `@linus` e `@geohot`: sonde non distruttive su porte, webroot, auth bypass, SSRF e vettori social. |
-| **[`ai-systems-engineer`](agents/ai-systems-engineer.md)** | **[`@andrej`](agents/andrej.md)** / **[`@karpathy`](agents/karpathy.md)** | **AI Systems & Evals Architect** *(Nuovo)* | Adapter multi-provider LLM, Ecosistema Google Gemini (Argon, Pro, Flash, Deep Research, NotebookLM, Antigravity, Jules), fallback espliciti (`is_degraded`), detection schema drift, budget token e eval offline. |
-| **[`privacy-compliance-counsel`](agents/privacy-compliance-counsel.md)** | **[`@dpo`](agents/dpo.md)** | **Privacy, GDPR & Compliance** *(Nuovo)* | Separazione sintetico/reale, DPIA, retention, minimizzazione comunicazioni e livelli probatori eIDAS/CAD/AgID (`E0`–`E3`). |
+| **[`ethical-hacker-redteam`](agents/ethical-hacker-redteam.md)** | **[`@mitnick`](agents/mitnick.md)** | **Ethical Hacker & Red Team** | Tandem operativo con `@linus` e `@geohot`: sonde non distruttive su porte, webroot, auth bypass, SSRF e vettori social. |
+| **[`ai-systems-engineer`](agents/ai-systems-engineer.md)** | **[`@andrej`](agents/andrej.md)** / **[`@karpathy`](agents/karpathy.md)** | **AI Systems & Evals Architect** | Adapter multi-provider LLM, Ecosistema Google Gemini (Argon, Pro, Flash, Deep Research, NotebookLM, Antigravity, Jules), fallback espliciti (`is_degraded`), detection schema drift, budget token e eval offline. |
+| **[`privacy-compliance-counsel`](agents/privacy-compliance-counsel.md)** | **[`@dpo`](agents/dpo.md)** | **Privacy, GDPR & Compliance** | Separazione sintetico/reale, DPIA, retention, minimizzazione comunicazioni e livelli probatori eIDAS/CAD/AgID (`E0`–`E3`). |
 | **[`qa-engineer`](agents/qa-engineer.md)** | **[`@carmack`](agents/carmack.md)** | **Lead QA & Reliability Engineer** | TDD rigoroso, fuzzing ingestion CSV/XLSX, isolation guard (`Http::preventStrayRequests()`), `node:test` su SSE, benchmark gate e Doctest. |
 | **[`integration-tester`](agents/integration-tester.md)** | **[`@rauch`](agents/rauch.md)** | **Collaudatore E2E & Rete** | Resilienza LLM (`429`/timeout), streaming SSE sotto proxy, scraping difensivo, idempotenza ETL `source_hash`, spoof-resistance Edge Auth. |
 | **[`security-auditor`](agents/security-auditor.md)** | **[`@geohot`](agents/geohot.md)** | **Adversarial Security Engineer** | STRIDE, OWASP Web & LLM Top 10 (`LLM01/05/10`), verifica JWT/JWKS Cloudflare Access, SSRF IPv4/IPv6, upload magic-bytes, **Diritto di Veto**. |
 | **[`documentation-engineer`](agents/documentation-engineer.md)** | **[`@guido`](agents/guido.md)** | **Ingegnere Documentale** | Docs-as-Code veritiero, Diátaxis, Single Source `AGENTS.md`/`CLAUDE.md`, ADR a 2 livelli, Doctest Gate e governance memoria persistente. |
+| **[`qwen-code-oracle`](agents/qwen-code-oracle.md)** | **[`@qwen`](agents/qwen.md)** | **Oracle Algoritmico** | Secondo parere indipendente su complessità asintotica $O(N)$, bottleneck e bug cracking. |
+| **[`gemini-aragon-oracle`](agents/gemini-aragon-oracle.md)** | **[`@aragon`](agents/aragon.md)** | **Oracle Sistemico Supremo** | Visione sistemica e validazione architetturale multi-dominio tramite Gemini 4 Aragon. |
 
-> [!NOTE]
-> **Project Domain Packs (On-Demand)**: Specialisti verticali di singolo dominio (come **Il Tridente** `@pacioli`, `@biagi`, `@munari` di `fenice confpd`) restano confinati ai rispettivi workspace locali per evitare sovraccarico cognitivo e spreco di token sugli altri progetti.
+## 🏛️ Stanze On-Demand (Costo Zero a Riposo)
+- **🔥 Stanza Fenice (Fiscale, Paghe & Semplificazione)**: [`@pacioli`](agents/pacioli.md), [`@biagi`](agents/biagi.md), [`@munari`](agents/munari.md) (con gate `@dpo` ed evidenza `E2`).
+- **📢 Stanza Stampa (Comunicazione, Marketing & CRO)**: [`@ogilvy`](agents/ogilvy.md), [`@godin`](agents/godin.md), [`@cialdini`](agents/cialdini.md), [`@vaynerchuk`](agents/vaynerchuk.md) (con gate veridicità e GDPR `@dpo`).
 
 ---
 

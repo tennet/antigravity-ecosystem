@@ -349,12 +349,15 @@ test('readLiveSnapshot handles JSONL nulls/primitives, symlinks, and >256KB tail
   }
 });
 
-test('readLiveSnapshot includes 12 canonical agents (@karpathy, @dpo, @mitnick), prevents parent->child hijack, and preserves subagent steps', () => {
-  for (const requiredAgent of ['karpathy', 'dpo', 'mitnick', 'turing', 'linus', 'geohot']) {
+test('readLiveSnapshot includes 15 canonical agents (@karpathy, @dpo, @mitnick, @qwen, @fowler, @aragon) and Stanza Stampa agents, prevents parent->child hijack, and preserves subagent steps', () => {
+  for (const requiredAgent of ['karpathy', 'dpo', 'mitnick', 'turing', 'linus', 'geohot', 'qwen', 'fowler', 'aragon']) {
     assert.ok(CANONICAL_AGENTS.includes(requiredAgent), `${requiredAgent} must be in CANONICAL_AGENTS`);
     assert.ok(ALL_STATION_AGENTS.includes(requiredAgent), `${requiredAgent} must be in ALL_STATION_AGENTS`);
   }
-  assert.equal(CANONICAL_AGENTS.length, 12);
+  for (const stampaAgent of ['ogilvy', 'godin', 'cialdini', 'vaynerchuk']) {
+    assert.ok(ALL_STATION_AGENTS.includes(stampaAgent), `${stampaAgent} must be in ALL_STATION_AGENTS`);
+  }
+  assert.equal(CANONICAL_AGENTS.length, 15);
 
   const brainDir = makeTempBrain('ag-mc-substeps-');
   try {
@@ -964,6 +967,17 @@ test('mission_control_server exposes /api/metrics/tokens and validates token eco
     const unauthRes = await dispatchRequest(authSrv, '/api/metrics/tokens');
     assert.equal(unauthRes.status, 401, 'Endpoint /api/metrics/tokens must require auth when authEnabled');
     assert.equal(unauthRes.headers['content-type'], 'application/problem+json; charset=utf-8');
+
+    const unauthAudit = await dispatchRequest(authSrv, '/api/qwen/audit');
+    assert.equal(unauthAudit.status, 401, 'Endpoint /api/qwen/audit must require auth when authEnabled (@geohot P0)');
+    assert.equal(unauthAudit.headers['content-type'], 'application/problem+json; charset=utf-8');
+
+    // 1a-bis. Richiesta valida con Bearer a /api/qwen/audit -> 200
+    const authAudit = await dispatchRequest(authSrv, '/api/qwen/audit', {
+      headers: { Authorization: `Bearer ${lanToken}` }
+    });
+    assert.equal(authAudit.status, 200, 'Authenticated /api/qwen/audit must return 200');
+    assert.equal(authAudit.headers['content-type'], 'text/markdown; charset=utf-8');
 
     // 1b. Autenticazione con Bearer Token -> 200
     const authRes = await dispatchRequest(authSrv, '/api/metrics/tokens', {

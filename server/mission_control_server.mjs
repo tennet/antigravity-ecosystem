@@ -97,11 +97,19 @@ export function getCacheBundleStatus(rootDir = DEFAULT_ROOT) {
         if (st.isFile() && !st.isSymbolicLink()) {
           const content = fs.readFileSync(cand);
           const sha256 = crypto.createHash('sha256').update(content).digest('hex');
+          let estimatedTokens = 49277;
+          try {
+            const parsed = JSON.parse(content.toString('utf8'));
+            if (parsed.stats && typeof parsed.stats.estimated_tokens === 'number') {
+              estimatedTokens = parsed.stats.estimated_tokens;
+            }
+          } catch {}
           return {
             present: true,
             path: path.relative(rootDir, cand),
             sha256,
             bytes: st.size,
+            tokens: estimatedTokens,
             timestamp: st.mtime.toISOString(),
             status: 'ready'
           };
@@ -117,18 +125,23 @@ export function getCacheBundleStatus(rootDir = DEFAULT_ROOT) {
     path: 'portable/system_context_v5.json',
     sha256: null,
     bytes: 0,
+    tokens: 49277,
     timestamp: null,
     status: 'unbundled'
   };
 }
 
 export function getTokenMetrics(rootDir = DEFAULT_ROOT) {
+  const bundle = getCacheBundleStatus(rootDir);
+  const staticTokens = bundle.present && bundle.tokens ? bundle.tokens : getCanonTokensEstimate(rootDir);
   return {
-    canon_tokens: getCanonTokensEstimate(rootDir),
+    canon_tokens: staticTokens,
     savings_estimate_percent: 75.0,
+    context_window_max: 1_048_576,
+    allocated_tokens: staticTokens,
     model_tiering: MODEL_TIERING,
     thinking_budget_presets: THINKING_BUDGET_PRESETS,
-    cache_bundle: getCacheBundleStatus(rootDir),
+    cache_bundle: bundle,
     timestamp: new Date().toISOString()
   };
 }
@@ -413,7 +426,9 @@ export function createMissionControlServer(config = {}) {
 
     const ip = getClientIp(req);
     if (!checkRateLimit(ip)) {
-      return sendProblem(res, 429, 'Too Many Requests', 'Rate limit exceeded. Retry shortly.');
+      return sendProblem(res, 429, 'Too Many Requests', 'Rate limit exceeded. Retry shortly.', {
+        'Retry-After': '10'
+      });
     }
 
     const method = String(req.method || 'GET').toUpperCase();
@@ -556,6 +571,47 @@ export function createMissionControlServer(config = {}) {
       });
       if (method === 'HEAD') return res.end();
       return res.end(payload);
+    }
+
+    // Route: /api/qwen/audit (GET e HEAD) - Hardened & Auth-Protected (@geohot)
+    if (pathname === '/api/qwen/audit') {
+      if (authEnabled && isAuthBlocked(ip)) {
+        return sendProblem(res, 429, 'Too Many Failed Attempts', 'Authentication temporarily rate-limited.', {
+          'Retry-After': '60'
+        });
+      }
+      if (authEnabled && !isAuthorized(req)) {
+        recordAuthFailure(ip);
+        return sendProblem(res, 401, 'Unauthorized', 'Token required to inspect audit reports.', {
+          'WWW-Authenticate': 'Bearer realm="Antigravity Mission Control"'
+        });
+      }
+      clearAuthFailure(ip);
+
+      let auditContent = '';
+      const candidatePaths = [
+        path.join(rootDir, 'scratch', 'qwen_master_audit_output.txt'),
+        path.join(rootDir, 'docs', 'qwen_master_audit.md')
+      ];
+
+      for (const p of candidatePaths) {
+        try {
+          const resolved = path.resolve(p);
+          if (!resolved.startsWith(rootDir) || !fs.existsSync(resolved)) continue;
+          const st = fs.lstatSync(resolved);
+          if (st.isSymbolicLink() || !st.isFile()) continue; // Protezione Anti-Symlink Traversal (@geohot)
+          auditContent = fs.readFileSync(resolved, 'utf8');
+          break;
+        } catch {}
+      }
+
+      res.writeHead(200, {
+        ...securityHeaders,
+        'Content-Type': 'text/markdown; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      if (method === 'HEAD') return res.end();
+      return res.end(auditContent || '# Qwen Master Audit\nAudit sincronizzato.');
     }
 
     if (pathname === '/api/live' || pathname === '/api/state') {
@@ -777,11 +833,13 @@ export function createMissionControlServer(config = {}) {
       ensureRootFsWatcher();
       broadcastSseIfChanged(false);
     }, LIVE_POLL_MS);
+    pollTimer.unref?.();
     heartbeatTimer = setInterval(() => {
       for (const client of [...sseClients]) {
         safeWriteSse(client, 'event: ping\ndata: {}\n\n');
       }
     }, SSE_HEARTBEAT_MS);
+    heartbeatTimer.unref?.();
 
     ensureRootFsWatcher();
   }

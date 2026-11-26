@@ -108,6 +108,7 @@ def scan_team_roster() -> Dict[str, Dict[str, Any]]:
     PRIMARY_ALIASES = {
         'ai-systems-engineer': 'karpathy',
         'software-architect': 'werner',
+        'senior-software-engineer': 'fowler',
         'polyglot-backend-sage': 'taylor',
         'devops-infra-sage': 'linus',
         'ethical-hacker-redteam': 'mitnick',
@@ -118,6 +119,15 @@ def scan_team_roster() -> Dict[str, Dict[str, Any]]:
         'privacy-compliance-counsel': 'dpo',
         'documentation-engineer': 'guido',
         'project-orchestrator': 'turing',
+        'qwen-code-oracle': 'qwen',
+        'gemini-aragon-oracle': 'aragon',
+        'fiscal-accounting-sage': 'pacioli',
+        'payroll-labor-sage': 'biagi',
+        'plain-language-simplifier': 'munari',
+        'head-of-copywriting': 'ogilvy',
+        'marketing-strategy-sage': 'godin',
+        'conversion-persuasion-specialist': 'cialdini',
+        'social-distribution-sage': 'vaynerchuk',
     }
     canonical_to_alias = {}
     for alias, canon in alias_map.items():
@@ -200,8 +210,18 @@ DOMAIN_KEYWORD_RULES = {
     'dpo': ['privacy', 'gdpr', 'dati personali', 'dpia', 'art. 28', 'consenso', 'retention', 'probatorio', 'eidas', 'cad', 'agid', 'conformita', 'legale'],
     'werner': ['architettura', 'contratto api', 'sistema', 'scalabilita', 'cloud', 'openapi', 'microservizi', 'resilience', 'failover', 'design architetturale', 'confini'],
     'guido': ['documentazione', 'readme', 'guida', 'diataxis', 'doctest', 'manuale', 'adr', 'decision_log', 'spiegazione', 'leggibilita', 'docs-as-code'],
-    'rauch': ['integrazione', 'e2e', 'end-to-end', 'rete reale', 'sse', 'socket', 'lattenza', 'circuit breaker', 'streaming', 'flusso continuo'],
-    'turing': ['coordinamento', 'progetto', 'piano', '5 fasi', 'fasi', 'fase', 'raci', 'governance', 'quorum', 'triage', 'squadra', 'team', 'orchestratore']
+    'rauch': ['integrazione', 'e2e', 'end-to-end', 'rete reale', 'sse', 'socket', 'latenza', 'circuit breaker', 'streaming', 'flusso continuo'],
+    'turing': ['coordinamento', 'progetto', 'piano', '5 fasi', 'fasi', 'fase', 'raci', 'governance', 'quorum', 'triage', 'squadra', 'team', 'orchestratore'],
+    'fowler': ['refactoring', 'clean code', 'code smell', 'solid', 'disaccoppiamento', 'value object', 'ddd'],
+    'qwen': ['complessita', 'asintotica', 'o(n)', 'bug cracking', 'secondo parere', 'bottleneck', 'deadlock'],
+    'aragon': ['visione sistemica', 'aragon', 'trade-off', 'multi-dominio', 'blast radius'],
+    'pacioli': ['oic 12', 'partita doppia', 'ires', 'irap', 'f24', 'nota di credito', 'mastro', 'bilancio', 'fiscale'],
+    'biagi': ['paghe', 'ccnl', 'fipe', 'b.9', 'costo del lavoro', '13a', '14a', 'cedolino', 'dm10', 'sgravi'],
+    'munari': ['plain language', 'semplificazione', 'commercialese', 'bento tesoreria', 'termometro', 'script 60s'],
+    'ogilvy': ['copywriting', 'copy', 'headline', 'landing page', 'sales', 'tone of voice', 'direct response'],
+    'godin': ['purple cow', 'positioning', 'posizionamento', 'value proposition', 'go-to-market', 'gtm', 'permission marketing'],
+    'cialdini': ['cro', 'conversione', 'persuasione', 'cta', 'social proof', 'dark pattern', 'pre-suasion'],
+    'vaynerchuk': ['linkedin', 'newsletter', 'social media', 'distribuzione', 'repurposing', 'calendario editoriale', 'thread']
 }
 
 def triage_request(request_text: str) -> Dict[str, Any]:

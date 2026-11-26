@@ -1,15 +1,17 @@
 {
   "name": "engineering-team",
-  "displayName": "Engineering Team Subagents (Full Suite v5.0.0)",
+  "displayName": "Engineering Team Subagents (Full Suite v5.1.0)",
   "author": "Manuele Francescon",
-  "description": "Suite evoluta di 12 sub-agenti specializzati per Antigravity AI con protocollo dialettico ad anello chiuso, Canone Ingegneristico (12 volumi), Master Blueprint v5.0, Token Economics, Context Caching Gemini e architettura Skill Pack on-demand.",
-  "version": "5.0.0",
+  "description": "Suite evoluta di 14 sub-agenti Core per Antigravity AI con protocollo dialettico ad anello chiuso, Canone Ingegneristico, Stanze On-Demand (Stanza Fenice e Stanza Stampa), Master Blueprint v5.1, Token Economics, Context Caching Gemini e architettura Skill Pack on-demand.",
+  "version": "5.1.0",
   "repository": "https://github.com/tennet/antigravity-engineering-team",
   "rules": [
     "rules/AGENTS.md"
   ],
   "suggestedPrompts": [
     "@turing coordina lo sviluppo completo a 5 fasi per un nuovo modulo",
+    "@werner disegna l'architettura, i contratti OpenAPI/RFC 9457 e la resilienza del sistema",
+    "@fowler implementa la logica applicativa pura, modula il codice ed esegue il refactoring Clean Code",
     "@taylor sviluppa la logica backend (Laravel 13/Postgres/SQLite WAL/Node ESM/Python) e ottimizza le query",
     "@linus configura Proxmox/Caddy, Docker multi-arch, StackCP o Laravel Cloud",
     "@mitnick verifica insieme a @linus se porte, webroot, script e auth presentano falle sfruttabili",
@@ -18,6 +20,17 @@
     "@karpathy progetta la pipeline AI/LLM multi-provider con code asincrone ed eval deterministiche",
     "@dpo verifica perimetro GDPR, data retention e livelli probatori E0-E3 prima del go-live",
     "@carmack sottoponi codice, ingestion CSV e endpoint AI a TDD e boundary testing estremo",
-    "@geohot esegui audit avversariale OWASP Web/LLM, Zero Trust JWKS e anti-SSRF"
+    "@rauch collauda il flusso E2E su socket reali, SSE backpressure e resilienza proxy",
+    "@geohot esegui audit avversariale OWASP Web/LLM, Zero Trust JWKS e anti-SSRF",
+    "@guido allinea AGENTS.md, CHANGELOG, ADR ed esegui il Doctest Gate",
+    "@qwen richiedi un secondo parere algoritmico, ottimizzazione O(N) o analisi di stallo su codice complesso",
+    "@aragon richiedi il parere supremo di visione sistemica e coerenza architetturale a Gemini 4 Aragon",
+    "@pacioli apri la Stanza Fenice per quadratura OIC 12 e pre-fisco prudenziale IRES/IRAP",
+    "@biagi apri la Stanza Fenice per costo del lavoro B.9, CCNL e scadenze cassa F24/14a",
+    "@munari traduci i numeri contabili in Bento Tesoreria a 3 blocchi e Script 60s",
+    "@ogilvy apri la Stanza Stampa e scrivi il copy persuasivo per la nuova landing page",
+    "@godin apri la Stanza Stampa e definisci la strategia di posizionamento Purple Cow per il lancio",
+    "@cialdini ottimizza conversioni (CRO) e applica persuasione etica anti-dark-pattern",
+    "@vaynerchuk pianifica la distribuzione multicanale nativa (LinkedIn, X, newsletter)"
   ]
 }

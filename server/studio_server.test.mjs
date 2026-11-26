@@ -15,6 +15,7 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, '..');
 
 function makeTempDir(prefix = 'studio-test-') {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -204,7 +205,7 @@ test('studio_server: health check and basic catalog scanning', async () => {
     // 9. Check /api/references and /api/agent-prompt
     const refListRes = await dispatchRequest(srv, '/api/references');
     assert.equal(refListRes.status, 200);
-    assert.equal(refListRes.json.total, 12);
+    assert.equal(refListRes.json.total, 22);
 
     const refSteveRes = await dispatchRequest(srv, '/api/references?agent=steve');
     assert.equal(refSteveRes.status, 200);
@@ -232,6 +233,39 @@ test('studio_server: health check and basic catalog scanning', async () => {
     });
     assert.equal(triageRes.status, 200);
     assert.equal(triageRes.json.triage.primarySpecialist.agentKey, 'linus');
+
+    // 11. Check auth protection on /api/triage (@geohot P0)
+    const authSrv = createMissionControlStudioServer({
+      rootDir: REPO_ROOT,
+      host: '0.0.0.0',
+      port: 0,
+      token: 'studio-secret-token-test',
+      skillsDir: testSkillsDir,
+      directivesFile: path.join(tmpDir, 'directives.json')
+    });
+    try {
+      const unauthTriage = await dispatchRequest(authSrv, '/api/triage', {
+        method: 'POST',
+        remoteAddress: '192.168.1.50',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Antigravity-MissionControl' },
+        body: { request: 'analisi sicurezza porte aperte' }
+      });
+      assert.equal(unauthTriage.status, 401, '/api/triage must reject unauthenticated requests with 401');
+
+      const authTriage = await dispatchRequest(authSrv, '/api/triage', {
+        method: 'POST',
+        remoteAddress: '192.168.1.50',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'Antigravity-MissionControl',
+          'Authorization': 'Bearer studio-secret-token-test'
+        },
+        body: { request: 'analisi sicurezza porte aperte' }
+      });
+      assert.equal(authTriage.status, 200, '/api/triage must allow authenticated requests');
+    } finally {
+      await authSrv?.stop?.();
+    }
 
   } finally {
     await srv?.stop?.();

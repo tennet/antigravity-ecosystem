@@ -24,6 +24,7 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -53,9 +54,22 @@ def mark_fail(msg: str) -> str:
     return f"\033[31m✖\033[0m {msg}" if USE_COLOR else f"[FAIL] ✖ {msg}"
 
 
+def probe_server(port: int = 8787) -> dict[str, Any]:
+    url = f"http://127.0.0.1:{port}/healthz"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "EcosystemCLI/5.0.0"})
+        with urllib.request.urlopen(req, timeout=1.5) as resp:
+            if resp.status == 200:
+                data = json.loads(resp.read().decode("utf-8"))
+                return {"online": True, "status": resp.status, "data": data}
+            return {"online": False, "status": resp.status}
+    except (urllib.error.URLError, OSError):
+        return {"online": False}
+
+
 def print_banner() -> None:
     print("=" * 68)
-    print(" 🚀 Antigravity Engineering Ecosystem — Unified CLI (v5.0.0)")
+    print(" 🚀 Antigravity Engineering Ecosystem — Unified CLI (v5.1.0)")
     print("    Alan Turing (@turing) & Engineering Team Canonical Suite")
     print("=" * 68)
 
@@ -70,10 +84,21 @@ def cmd_test(args: argparse.Namespace) -> int:
         ("Offline Eval Runner (@carmack & @andrej)", [sys.executable, str(REPO_ROOT / "scripts" / "evals" / "eval_runner.py")]),
         ("Eval Runner Unit Tests (@carmack)", [sys.executable, "-m", "unittest", str(REPO_ROOT / "scripts" / "evals" / "test_eval_runner.py")]),
         ("Docs-as-Code Doctest Gate (@guido)", [sys.executable, str(REPO_ROOT / "scripts" / "doctest_docs.py")]),
+        ("Visual Taste & Anti-Slop Gate (@steve & @carmack)", [sys.executable, str(REPO_ROOT / "scripts" / "taste_checker.py"), str(REPO_ROOT / "docs"), "--min-score", "95"]),
+        ("Taste Checker Engine Unit Tests (@carmack)", [sys.executable, "-m", "unittest", str(REPO_ROOT / "scripts" / "test_taste_checker.py")]),
+        ("Core Server Micro-Kernel Unit Tests (@werner & @rauch)", ["node", "--test", str(REPO_ROOT / "server" / "core_server.test.mjs")]),
         ("Mission Control Node.js Real Sockets (@rauch)", ["node", "--test", str(REPO_ROOT / "server" / "server.test.mjs")]),
     ]
     if (REPO_ROOT / "server" / "studio_server.test.mjs").is_file():
         steps.append(("Mission Control Studio Server & Mock DOM (@rauch)", ["node", "--test", str(REPO_ROOT / "server" / "studio_server.test.mjs")]))
+    if (REPO_ROOT / "tests" / "token_economics_stress.py").is_file():
+        steps.append(("Token Economics Benchmark (@andrej)", [sys.executable, str(REPO_ROOT / "tests" / "token_economics_stress.py")]))
+    if (REPO_ROOT / "tests" / "adversarial_fuzzing.test.mjs").is_file():
+        steps.append(("Adversarial Security Fuzzing Gate (@geohot)", ["node", "--test", str(REPO_ROOT / "tests" / "adversarial_fuzzing.test.mjs")]))
+    if (REPO_ROOT / "tests" / "stress_test_suite.mjs").is_file():
+        steps.append(("Ecosystem Stress Test Suite (@carmack & @rauch)", ["node", "--test", str(REPO_ROOT / "tests" / "stress_test_suite.mjs")]))
+    if (REPO_ROOT / "scripts" / "php_backend_gate.py").is_file():
+        steps.append(("PHP 8.4 Backend Quality & Architecture Gate (@taylor & @carmack)", [sys.executable, str(REPO_ROOT / "scripts" / "php_backend_gate.py")]))
 
     failed = False
     for title, cmd in steps:
@@ -172,15 +197,13 @@ def cmd_status(args: argparse.Namespace) -> int:
     port = args.port or 8787
     url = f"http://127.0.0.1:{port}/healthz"
     print(f"\nVerifica server su {url}...")
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "EcosystemCLI/5.0.0"})
-        with urllib.request.urlopen(req, timeout=1.5) as resp:
-            if resp.status == 200:
-                body = json.loads(resp.read().decode("utf-8"))
-                print(f"[ONLINE] ✔ Server attivo (Stato: {body.get('status')}, Uptime: {body.get('uptime_s')}s, Client SSE: {body.get('sse_clients')})")
-            else:
-                print(f"[WARN] Risposta non 200: HTTP {resp.status}")
-    except urllib.error.URLError:
+    probe = probe_server(port)
+    if probe.get("online"):
+        body = probe.get("data", {})
+        print(f"[ONLINE] ✔ Server attivo (Stato: {body.get('status')}, Uptime: {body.get('uptime_s')}s, Client SSE: {body.get('sse_clients')})")
+    elif probe.get("status"):
+        print(f"[WARN] Risposta non 200: HTTP {probe.get('status')}")
+    else:
         print(f"[OFFLINE] Nessun server in ascolto su 127.0.0.1:{port}.")
 
     return 0
@@ -584,7 +607,7 @@ def cmd_tokens(args: argparse.Namespace) -> int:
         if agents_dir.is_dir():
             ag_chars = sum(len(f.read_text(encoding="utf-8", errors="ignore")) for f in agents_dir.glob("*.md"))
             ag_tokens = int(ag_chars / 3.8)
-            print(f"\n   • Profili Agenti Core (12 specialisti): ~{ag_tokens:,} token addizionali")
+            print(f"\n   • Profili Agenti Core & Stanze: ~{ag_tokens:,} token addizionali")
 
     # 4. Sommario Utilizzo Locale
     print("\n--- 📈 SOMMARIO UTILIZZO & SESSIONI LOCALI ---")
@@ -612,6 +635,143 @@ def cmd_chaos(args: argparse.Namespace) -> int:
     """Esegue il Chaos Test di sincronizzazione multi-nodo memoria (@linus & @carmack)."""
     script = REPO_ROOT / "scripts" / "chaos_sync_test.py"
     cmd = [sys.executable, str(script)]
+    res = subprocess.run(cmd, cwd=str(REPO_ROOT))
+    return res.returncode
+
+
+def cmd_taste(args: argparse.Namespace) -> int:
+    """Esegue l'audit estetico visuale e anti-slop (@steve & @carmack)."""
+    script = REPO_ROOT / "scripts" / "taste_checker.py"
+    target = args.path or str(REPO_ROOT / "docs")
+    cmd = [sys.executable, str(script), target]
+    if args.min_score is not None:
+        cmd.extend(["--min-score", str(args.min_score)])
+    if args.strict:
+        cmd.append("--strict")
+    if args.json:
+        cmd.append("--json")
+    res = subprocess.run(cmd, cwd=str(REPO_ROOT))
+    return res.returncode
+
+
+def cmd_daemon(args: argparse.Namespace) -> int:
+    """Gestione del demone di background Mission Control (@linus)."""
+    action = args.action
+    sys_platform = platform.system()
+
+    print(f"\n⚙️  Gestione Demone Mission Control ({sys_platform}) — Azione: {action}")
+
+    if sys_platform == "Darwin":
+        launch_agents_dir = Path.home() / "Library" / "LaunchAgents"
+        plist_src = REPO_ROOT / "infrastructure" / "launchd" / "com.antigravity.mission-control.plist"
+        plist_dest = launch_agents_dir / "com.antigravity.mission-control.plist"
+
+        if action == "install":
+            launch_agents_dir.mkdir(parents=True, exist_ok=True)
+            content = plist_src.read_text(encoding="utf-8")
+            node_path = shutil.which("node") or "/usr/local/bin/node"
+            content = re.sub(r"<string>.*?node</string>", f"<string>{node_path}</string>", content)
+            content = re.sub(r"<string>/Users/.*?/antigravity-ecosystem</string>", f"<string>{REPO_ROOT}</string>", content)
+            plist_dest.write_text(content, encoding="utf-8")
+            print(f"[OK] Plist configurato in: {plist_dest}")
+            try:
+                subprocess.run(["launchctl", "unload", str(plist_dest)], stderr=subprocess.DEVNULL)
+                res = subprocess.run(["launchctl", "load", "-w", str(plist_dest)])
+                if res.returncode == 0:
+                    print("[OK] Demone Mission Control caricato e avviato con successo.")
+                return res.returncode
+            except (PermissionError, FileNotFoundError, OSError) as e:
+                print(f"[INFO] File plist installato. Per caricarlo fuori da sandbox esegui:\n  launchctl load -w {plist_dest}")
+                return 0
+
+        elif action == "status":
+            try:
+                res = subprocess.run(["launchctl", "list"], capture_output=True, text=True)
+                matched = [line for line in res.stdout.splitlines() if "com.antigravity.mission" in line]
+                if matched:
+                    print(f"[ONLINE] Servizio registrato in launchd:\n  {matched[0]}")
+                else:
+                    print("[OFFLINE] Servizio com.antigravity.mission-control non caricato in launchd.")
+            except (PermissionError, FileNotFoundError, OSError):
+                if plist_dest.is_file():
+                    print(f"[CONFIG] Plist installato in {plist_dest} (launchctl non accessibile in sandbox).")
+                else:
+                    print(f"[CONFIG] Plist non ancora installato in ~/Library/LaunchAgents/.")
+
+            probe = probe_server(args.port if hasattr(args, "port") else 8787)
+            if probe.get("online"):
+                data = probe.get("data", {})
+                print(f"[ONLINE] HTTP Server risponde su http://127.0.0.1:8787/healthz (Uptime: {data.get('uptime_s')}s, Client SSE: {data.get('sse_clients')})")
+            else:
+                print(f"[OFFLINE] Nessun server in ascolto sulla porta 8787.")
+            return 0
+
+        elif action == "stop":
+            try:
+                res = subprocess.run(["launchctl", "unload", str(plist_dest)])
+                if res.returncode == 0:
+                    print("[OK] Demone fermato.")
+                return res.returncode
+            except (PermissionError, FileNotFoundError, OSError) as e:
+                print(f"[INFO] Per fermare il demone esegui:\n  launchctl unload {plist_dest}")
+                return 0
+
+        elif action == "restart":
+            try:
+                subprocess.run(["launchctl", "unload", str(plist_dest)], stderr=subprocess.DEVNULL)
+                res = subprocess.run(["launchctl", "load", "-w", str(plist_dest)])
+                if res.returncode == 0:
+                    print("[OK] Demone riavviato.")
+                return res.returncode
+            except (PermissionError, FileNotFoundError, OSError) as e:
+                print(f"[INFO] Per riavviare il demone esegui:\n  launchctl unload {plist_dest} && launchctl load -w {plist_dest}")
+                return 0
+
+        elif action == "logs":
+            log_out = Path("/tmp/antigravity_mission_control.stdout.log")
+            log_err = Path("/tmp/antigravity_mission_control.stderr.log")
+            if log_out.is_file():
+                print(f"--- Ultimi log stdout ({log_out}) ---")
+                subprocess.run(["tail", "-n", "30", str(log_out)])
+            if log_err.is_file():
+                print(f"\n--- Ultimi log stderr ({log_err}) ---")
+                subprocess.run(["tail", "-n", "30", str(log_err)])
+            return 0
+
+    elif sys_platform == "Windows":
+        ps_script = REPO_ROOT / "infrastructure" / "windows" / "register_daemon.ps1"
+        action_map = {
+            "install": "Register",
+            "stop": "Stop",
+            "restart": "Start",
+            "status": "Status",
+        }
+        ps_action = action_map.get(action, "Status")
+        cmd = ["powershell.exe", "-ExecutionPolicy", "Bypass", "-File", str(ps_script), "-Action", ps_action]
+        res = subprocess.run(cmd)
+        return res.returncode
+
+    else:
+        print(f"[INFO] Piattaforma Linux rilevata. Template systemd: {REPO_ROOT / 'infrastructure' / 'systemd' / 'antigravity-mission-control.service'}")
+        return 0
+
+
+def cmd_stress(args: argparse.Namespace) -> int:
+    """Esegue lo stress test empirico dell'ecosistema (@carmack)."""
+    stress_script = REPO_ROOT / "scripts" / "stress_test.py"
+    cmd = [sys.executable, str(stress_script)]
+    if getattr(args, "concurrency", None):
+        cmd.extend(["--concurrency", str(args.concurrency)])
+    if getattr(args, "burst", None):
+        cmd.extend(["--burst", str(args.burst)])
+    if getattr(args, "port", None):
+        cmd.extend(["--port", str(args.port)])
+    if getattr(args, "target", None):
+        cmd.extend(["--target", args.target])
+    if getattr(args, "json", False):
+        cmd.append("--json")
+
+    print("[STRESS GATE @carmack] Avvio stress test empirico dell'ecosistema...\n")
     res = subprocess.run(cmd, cwd=str(REPO_ROOT))
     return res.returncode
 
@@ -662,6 +822,26 @@ def main() -> int:
     # chaos
     subparsers.add_parser("chaos", help="Esegue il Chaos Test di sincronizzazione multi-nodo memoria (@linus & @carmack)")
 
+    # taste
+    p_taste = subparsers.add_parser("taste", help="Esegue l'audit estetico visuale e anti-slop (@steve & @carmack)")
+    p_taste.add_argument("path", nargs="?", default=None, help="File o cartella target (default: docs/)")
+    p_taste.add_argument("--min-score", type=int, default=None, help="Punteggio minimo di accettazione (default: 80 o 95 in strict)")
+    p_taste.add_argument("--strict", action="store_true", help="Modalità rigorosa (soglia 95/100)")
+    p_taste.add_argument("--json", action="store_true", help="Formatta l'output come JSON")
+
+    # daemon
+    p_daemon = subparsers.add_parser("daemon", help="Gestione demone di background Mission Control (@linus)")
+    p_daemon.add_argument("action", choices=["install", "status", "stop", "restart", "logs"], default="status", nargs="?", help="Azione da eseguire (install, status, stop, restart, logs)")
+    p_daemon.add_argument("--port", type=int, default=8787, help="Porta per probe HTTP (default: 8787)")
+
+    # stress
+    p_stress = subparsers.add_parser("stress", help="Esegue lo stress test empirico di concorrenza, socket e boundary (@carmack)")
+    p_stress.add_argument("--concurrency", type=int, default=100, help="Numero worker concorrenti memoria (default: 100)")
+    p_stress.add_argument("--burst", type=int, default=150, help="Burst richieste HTTP (default: 150)")
+    p_stress.add_argument("--port", type=int, default=8787, help="Porta server Mission Control (default: 8787)")
+    p_stress.add_argument("--target", choices=["all", "memory", "taste", "boundary", "http"], default="all", help="Target specifico di stress")
+    p_stress.add_argument("--json", action="store_true", help="Formatta output in JSON puro")
+
     args = parser.parse_args()
     if not args.subcommand:
         parser.print_help()
@@ -678,6 +858,9 @@ def main() -> int:
         "eval": cmd_eval,
         "cache": cmd_cache,
         "chaos": cmd_chaos,
+        "taste": cmd_taste,
+        "daemon": cmd_daemon,
+        "stress": cmd_stress,
     }
     return dispatcher[args.subcommand](args)
 

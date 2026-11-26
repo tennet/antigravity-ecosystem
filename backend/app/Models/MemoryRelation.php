@@ -27,7 +27,7 @@ class MemoryRelation extends Model
 {
     use HasFactory;
 
-    public const string UPDATED_AT = null;
+    public const ?string UPDATED_AT = null;
 
     /**
      * @var list<string>

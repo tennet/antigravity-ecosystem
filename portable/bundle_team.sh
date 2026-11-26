@@ -41,10 +41,18 @@ mkdir -p "${TMP_STAGING}"
 # Copy only production assets (excluding git history and cache)
 cp -a "${PLUGIN_SRC}/agents" "${TMP_STAGING}/"
 cp -a "${PLUGIN_SRC}/references" "${TMP_STAGING}/"
+if [ -d "${PLUGIN_SRC}/rules" ]; then
+    cp -a "${PLUGIN_SRC}/rules" "${TMP_STAGING}/"
+fi
+if [ -d "${REPO_ROOT}/scripts/hooks" ]; then
+    mkdir -p "${TMP_STAGING}/hooks"
+    cp -a "${REPO_ROOT}/scripts/hooks/"*.py "${TMP_STAGING}/hooks/" 2>/dev/null || true
+fi
 cp -a "${PLUGIN_SRC}/plugin.json" "${TMP_STAGING}/"
 cp -a "${PLUGIN_SRC}/README.md" "${TMP_STAGING}/"
 cp -a "${PLUGIN_SRC}/VADEMECUM.md" "${TMP_STAGING}/"
 if [ -d "${SKILLS_SRC}" ]; then
+    rm -rf "${DIST_DIR}/skills"
     cp -a "${SKILLS_SRC}" "${DIST_DIR}/skills"
 fi
 

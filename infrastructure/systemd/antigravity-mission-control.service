@@ -32,7 +32,7 @@ ProtectKernelModules=true
 ProtectControlGroups=true
 RestrictRealtime=true
 RestrictNamespaces=true
-MemoryDenyWriteExecute=true
+# Note: Node.js V8 JIT requires W+X memory unless --jitless is passed; keep PrivateTmp/ProtectSystem active.
 CapabilityBoundingSet=
 
 [Install]

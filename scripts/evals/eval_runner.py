@@ -28,10 +28,11 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 
-# 12 Agenti Canonici Antigravity
+# Agenti Canonici + On-Demand Antigravity
 CANONICAL_AGENTS = {
-    "turing", "werner", "taylor", "linus", "mitnick", "steve",
-    "andrej", "karpathy", "dpo", "carmack", "rauch", "geohot", "guido"
+    "turing", "werner", "fowler", "taylor", "linus", "mitnick", "steve",
+    "andrej", "karpathy", "dpo", "carmack", "rauch", "geohot", "guido",
+    "qwen", "aragon", "pacioli", "biagi", "munari", "ogilvy", "godin", "cialdini", "vaynerchuk"
 }
 VALID_TIERS = {"Tier 0", "Tier 1", "Tier 2", "Tier 3"}
 VALID_RISKS = {"low", "medium", "high", "critical"}
@@ -101,10 +102,11 @@ def validate_provider_observation(payload: dict[str, Any]) -> None:
     # Validazione Usage
     usage = payload["usage"]
     for u_key in ("input_tokens", "output_tokens"):
-        if u_key not in usage or not isinstance(usage[u_key], int) or usage[u_key] < 0:
+        if u_key not in usage or isinstance(usage[u_key], bool) or not isinstance(usage[u_key], int) or usage[u_key] < 0:
             raise SchemaDriftError(f"ProviderObservation: usage.{u_key} deve essere un intero >= 0")
-    if "cost_estimate" not in usage or not isinstance(usage["cost_estimate"], (int, float)) or usage["cost_estimate"] < 0:
-        raise SchemaDriftError("ProviderObservation: usage.cost_estimate deve essere un float/int >= 0.0")
+    cost_est = usage.get("cost_estimate")
+    if isinstance(cost_est, bool) or not isinstance(cost_est, (int, float)) or math.isnan(cost_est) or math.isinf(cost_est) or cost_est < 0:
+        raise SchemaDriftError("ProviderObservation: usage.cost_estimate deve essere un float/int finito >= 0.0")
 
     # Validazione SHA256 hex 64 caratteri
     sha = payload["payload_sha256"]

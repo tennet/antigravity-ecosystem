@@ -34,6 +34,8 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CANON_REFERENCES_DIR = REPO_ROOT / "portable" / "engineering-team" / "references"
 CANON_RULES_DIR = REPO_ROOT / "portable" / "engineering-team" / "rules"
+CANON_AGENTS_DIR = REPO_ROOT / "portable" / "engineering-team" / "agents"
+VADEMECUM_PATH = REPO_ROOT / "portable" / "engineering-team" / "VADEMECUM.md"
 OUTPUT_BUNDLE_PATH = REPO_ROOT / "portable" / "system_context_v5.json"
 CACHE_DISPLAY_NAME = "antigravity_engineering_canon_v5"
 CHARS_PER_TOKEN = 3.8
@@ -145,6 +147,37 @@ def load_raw_sources() -> list[dict[str, Any]]:
             except OSError as err:
                 sys.stderr.write(f"Impossibile leggere {fpath}: {err}\n")
 
+    # 3. Agents (13 Specialisti Canonici + Alias)
+    if CANON_AGENTS_DIR.is_dir():
+        for fpath in sorted(CANON_AGENTS_DIR.glob("*.md")):
+            try:
+                raw_text = fpath.read_text(encoding="utf-8", errors="ignore")
+                norm_text = raw_text.replace("\r\n", "\n")
+                rel = fpath.relative_to(REPO_ROOT).as_posix()
+                sources.append({
+                    "category": "agent",
+                    "file": fpath.name,
+                    "relative_path": rel,
+                    "content": norm_text,
+                })
+            except OSError as err:
+                sys.stderr.write(f"Impossibile leggere {fpath}: {err}\n")
+
+    # 4. Vademecum Operativo
+    if VADEMECUM_PATH.is_file():
+        try:
+            raw_text = VADEMECUM_PATH.read_text(encoding="utf-8", errors="ignore")
+            norm_text = raw_text.replace("\r\n", "\n")
+            rel = VADEMECUM_PATH.relative_to(REPO_ROOT).as_posix()
+            sources.append({
+                "category": "vademecum",
+                "file": VADEMECUM_PATH.name,
+                "relative_path": rel,
+                "content": norm_text,
+            })
+        except OSError as err:
+            sys.stderr.write(f"Impossibile leggere {VADEMECUM_PATH}: {err}\n")
+
     return sources
 
 
@@ -172,6 +205,8 @@ def compile_canonical_bundle() -> dict[str, Any]:
 
     canons: list[dict[str, Any]] = []
     rules: list[dict[str, Any]] = []
+    agents: list[dict[str, Any]] = []
+    vademecum: list[dict[str, Any]] = []
 
     for item in sources:
         content = item["content"]
@@ -202,13 +237,17 @@ def compile_canonical_bundle() -> dict[str, Any]:
             vol_match = re.match(r"^(\d{2})_", item["file"])
             entry["volume"] = vol_match.group(1) if vol_match else "INDEX"
             canons.append(entry)
-        else:
+        elif item["category"] == "rule":
             rules.append(entry)
+        elif item["category"] == "agent":
+            agents.append(entry)
+        elif item["category"] == "vademecum":
+            vademecum.append(entry)
 
     system_instruction_text = (
         "Sei il collettivo ingegneristico Antigravity Engineering Team v5.0 guidato da @turing (Project Orchestrator). "
         "Operi con il protocollo dialettico ad anello chiuso a 5 fasi, delegazione specialistica e rispetto assoluto "
-        "dei 12 volumi del Canone Ingegneristico. Applica sempre determinismo nei test, prevenzione dei gap lock nel database, "
+        "dei 12 volumi del Canone Ingegneristico e del Canone Qwen. Applica sempre determinismo nei test, prevenzione dei gap lock nel database, "
         "sicurezza difensiva OWASP LLM Top 10, isolamento di rete nei test e parità invariante tra sistemi macOS e Windows."
     )
 
@@ -222,6 +261,8 @@ def compile_canonical_bundle() -> dict[str, Any]:
             "total_files": len(sources),
             "total_canons": len(canons),
             "total_rules": len(rules),
+            "total_agents": len(agents),
+            "total_vademecum": len(vademecum),
             "total_lines": total_lines,
             "total_words": total_words,
             "total_characters": total_chars,
@@ -234,10 +275,13 @@ def compile_canonical_bundle() -> dict[str, Any]:
         },
         "rules": rules,
         "canons": canons,
+        "agents": agents,
+        "vademecum": vademecum,
         "caching_compatibility": {
             "min_tokens_required": 32768,
             "standalone_tokens": total_tokens,
-            "note": "Per i modelli con soglia minima di 32.768 token, il bundle statico (~22k) raggiunge la soglia se unito a regole di workspace o session history.",
+            "eligible_for_standalone_caching": total_tokens >= 32768,
+            "note": "Supera la soglia minima di 32.768 token ed è idoneo per il Context Caching nativo immediato su Google Gemini (-75% / -80% sui costi e -60% latenza TTFT)." if total_tokens >= 32768 else "Sotto la soglia minima di 32.768 token.",
             "target_models": list(MODEL_PRICING.keys()),
         },
     }
@@ -258,9 +302,9 @@ def cmd_build(args: argparse.Namespace) -> int:
     stats = bundle["stats"]
     fingerprint = bundle["fingerprint_sha256"]
 
-    # Scrittura atomica per prevenire corruzioni
+    # Scrittura atomica per prevenire corruzioni (con isolamento PID anti-collisione concorrente)
     target_path.parent.mkdir(parents=True, exist_ok=True)
-    temp_target = target_path.with_suffix(".tmp")
+    temp_target = target_path.with_name(f"{target_path.stem}_{os.getpid()}.tmp")
     with temp_target.open("w", encoding="utf-8") as f:
         json.dump(bundle, f, indent=2, ensure_ascii=False)
     temp_target.replace(target_path)
@@ -279,6 +323,12 @@ def cmd_build(args: argparse.Namespace) -> int:
         fname = f"{tag} {c['file']}"
         print(f"{fname:<40} | {c['lines']:>6} | {c['characters']:>10,} | {c['estimated_tokens']:>14,} | {c['sha256'][:12]}...")
 
+    for a in bundle.get("agents", []):
+        print(f"[AGNT] {a['file']:<33} | {a['lines']:>6} | {a['characters']:>10,} | {a['estimated_tokens']:>14,} | {a['sha256'][:12]}...")
+
+    for v in bundle.get("vademecum", []):
+        print(f"[VADM] {v['file']:<33} | {v['lines']:>6} | {v['characters']:>10,} | {v['estimated_tokens']:>14,} | {v['sha256'][:12]}...")
+
     print(sep)
     print(f"{'TOTALE BUNDLE UNIFICATO':<40} | {stats['total_lines']:>6} | {stats['total_characters']:>10,} | {stats['estimated_tokens']:>14,} | {fingerprint[:12]}...")
     print(sep)
@@ -286,7 +336,9 @@ def cmd_build(args: argparse.Namespace) -> int:
     print(mark_ok(f"Bundle salvato con successo: {target_path}"))
     print(f"   • SHA-256 Fingerprint: \033[1m{fingerprint}\033[0m" if USE_COLOR else f"   • SHA-256 Fingerprint: {fingerprint}")
     print(f"   • Token Statici Stimati: ~{stats['estimated_tokens']:,} token")
-    print(f"   • Documenti Inclusi: {stats['total_files']} ({stats['total_canons']} capitoli canone + {stats['total_rules']} regole)\n")
+    if stats['estimated_tokens'] >= 32768:
+        print(mark_ok(f"SOGLIA GEMINI SUPERATA: ~{stats['estimated_tokens']:,} >= 32,768 token (Idoneo per Standalone Context Caching)"))
+    print(f"   • Documenti Inclusi: {stats['total_files']} ({stats['total_canons']} canoni + {stats['total_rules']} regole + {stats.get('total_agents', 0)} agenti + {stats.get('total_vademecum', 0)} vademecum)\n")
     return 0
 
 
@@ -369,7 +421,7 @@ def cmd_export_api(args: argparse.Namespace) -> int:
         rules_overview += f"# {r['title']}\n{r['content']}\n\n"
     content_parts.append({"text": rules_overview})
 
-    # I 12 capitoli del Canone
+    # I capitoli del Canone
     for c in bundle.get("canons", []):
         cap_text = (
             f"=== CANONE {c.get('volume', 'XX')}: {c.get('title', '')} ===\n"
@@ -377,6 +429,20 @@ def cmd_export_api(args: argparse.Namespace) -> int:
             f"{c.get('content', '')}\n"
         )
         content_parts.append({"text": cap_text})
+
+    # I profili dei 13 Agenti del Team
+    if bundle.get("agents"):
+        agents_text = "=== PROFILI E MANDATI DEI 13 AGENTI CANONICI ===\n\n"
+        for a in bundle.get("agents", []):
+            agents_text += f"# AGENTE: {a['file']}\n{a['content']}\n\n"
+        content_parts.append({"text": agents_text})
+
+    # Vademecum Operativo e Protocolli
+    if bundle.get("vademecum"):
+        vademecum_text = "=== VADEMECUM OPERATIVO E PROTOCOLLI DI EMERGENZA ===\n\n"
+        for v in bundle.get("vademecum", []):
+            vademecum_text += f"{v['content']}\n\n"
+        content_parts.append({"text": vademecum_text})
 
     payload = {
         "model": args.model,

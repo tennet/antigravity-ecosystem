@@ -36,6 +36,7 @@ log_audit()   { printf "${CYAN}[AUDIT]${NC} %s\n" "$*"; }
 # ------------------------------------------------------------------------------
 cleanup_on_error() {
     local exit_code=$?
+    release_sync_lock
     if [ $exit_code -ne 0 ]; then
         log_error "Sync execution interrupted or failed with exit code $exit_code."
         if [ -n "${TMP_BACKUP_DIR:-}" ] && [ -d "${TMP_BACKUP_DIR:-}" ]; then
@@ -64,8 +65,55 @@ TMP_BACKUP_DIR="${GEMINI_HOME}/.backup_staging_${TIMESTAMP}_$$"
 TRASH_DIR="${GEMINI_HOME}/.trash_${TIMESTAMP}"
 
 # ------------------------------------------------------------------------------
+# Inter-Process Mutex Lock (Anti-Concurrency Collision @linus)
+# ------------------------------------------------------------------------------
+LOCK_DIR="${GEMINI_HOME}/.sync.lock"
+
+acquire_sync_lock() {
+    local max_wait=5
+    local waited=0
+    while ! mkdir "${LOCK_DIR}" 2>/dev/null; do
+        if [ -f "${LOCK_DIR}/pid" ]; then
+            local lock_pid lock_ts now
+            lock_pid="$(cat "${LOCK_DIR}/pid" 2>/dev/null || echo "")"
+            lock_ts="$(cat "${LOCK_DIR}/ts" 2>/dev/null || echo "0")"
+            now="$(date +%s)"
+            if [ -n "$lock_pid" ] && ! kill -0 "$lock_pid" 2>/dev/null; then
+                log_warn "Rilevato lock orfano (PID $lock_pid inattivo). Bonifica automatica..."
+                rm -rf "${LOCK_DIR}" 2>/dev/null || true
+                continue
+            elif [ $((now - lock_ts)) -gt 60 ]; then
+                log_warn "Lock scaduto (>60s). Bonifica stale lock..."
+                rm -rf "${LOCK_DIR}" 2>/dev/null || true
+                continue
+            fi
+        fi
+        sleep 1
+        waited=$((waited + 1))
+        if [ $waited -ge $max_wait ]; then
+            log_error "Timeout acquisizione lock per sincronizzazione concorrente (${LOCK_DIR})."
+            exit 1
+        fi
+    done
+    echo "$$" > "${LOCK_DIR}/pid"
+    date +%s > "${LOCK_DIR}/ts"
+}
+
+release_sync_lock() {
+    if [ -d "${LOCK_DIR}" ]; then
+        local my_pid
+        my_pid="$(cat "${LOCK_DIR}/pid" 2>/dev/null || echo "")"
+        if [ "$my_pid" = "$$" ]; then
+            rm -rf "${LOCK_DIR}" 2>/dev/null || true
+        fi
+    fi
+}
+
+# ------------------------------------------------------------------------------
 # Pre-flight Checks
 # ------------------------------------------------------------------------------
+acquire_sync_lock
+
 log_info "Initializing DevOps Sync for macOS / POSIX environment..."
 log_info "Source Directory: ${REPO_ROOT}"
 log_info "Target Gemini Home: ${GEMINI_HOME}"
@@ -83,7 +131,7 @@ atomic_backup() {
     mkdir -p "${TMP_BACKUP_DIR}"
     chmod 700 "${TMP_BACKUP_DIR}"
 
-    local files_to_backup=("antigravity" "hooks" "profiles" "environments" "config.json" "settings.json")
+    local files_to_backup=("config" "antigravity" "hooks" "profiles" "environments" "config.json" "settings.json")
     local items_copied=0
 
     for item in "${files_to_backup[@]}"; do
@@ -132,7 +180,7 @@ safe_archive_existing() {
 
     local base_name
     base_name="$(basename "${dest_path}")"
-    local archived_target="${TRASH_DIR}/${base_name}_$(date +%N)"
+    local archived_target="${TRASH_DIR}/${base_name}_$$_${RANDOM}"
 
     log_warn "Target already exists at ${dest_path}. Moving safely to archive (NON-DESTRUCTIVE): ${archived_target}"
     mv "${dest_path}" "${archived_target}"

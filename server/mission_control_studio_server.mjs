@@ -29,6 +29,7 @@ import {
   CANONICAL_AGENTS,
   ALL_STATION_AGENTS
 } from './antigravity_reader.mjs';
+import { getTokenMetrics } from './mission_control_server.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -68,6 +69,7 @@ const DEFAULT_SKILL_DOMAINS = {
 export const AGENT_CANON_MAP = {
   turing: { prompt: 'project-orchestrator.md', canon: '09_engineering_orchestration_canon.md', title: 'Volume 09: Orchestrazione Ingegneristica, Governance RACI & Quorum' },
   werner: { prompt: 'software-architect.md', canon: '01_software_architecture_canon.md', title: 'Volume 01: Architettura di Sistema, Contratti Tipizzati & Edge Zero Trust' },
+  fowler: { prompt: 'fowler.md', canon: '05_qa_and_defect_prevention_canon.md', title: 'Senior Software Engineer: Clean Code, SOLID & Refactoring Chirurgico' },
   taylor: { prompt: 'polyglot-backend-sage.md', canon: '02_database_and_backend_canon.md', title: 'Volume 02: Database & Backend Master, Laravel 11-13 & Node ESM' },
   linus: { prompt: 'devops-infra-sage.md', canon: '03_devops_and_reliability_canon.md', title: 'Volume 03: DevOps, SRE, Hardening Docker, Proxmox & StackCP' },
   mitnick: { prompt: 'ethical-hacker-redteam.md', canon: '12_red_team_and_ethical_hacking_canon.md', title: 'Volume 12: Ethical Hacking, Red Team & Vulnerability Assessment' },
@@ -77,7 +79,16 @@ export const AGENT_CANON_MAP = {
   carmack: { prompt: 'qa-engineer.md', canon: '05_qa_and_defect_prevention_canon.md', title: 'Volume 05: Quality Assurance, TDD Estremo, Boundary Testing & Crash Resilience' },
   rauch: { prompt: 'integration-tester.md', canon: '06_integration_and_resilience_canon.md', title: 'Volume 06: Integration Testing, Resilienza E2E, SSE Streaming & Circuit Breaker' },
   geohot: { prompt: 'security-auditor.md', canon: '07_adversarial_security_canon.md', title: 'Volume 07: Adversarial Security Audit, OWASP Top 10 & Diritto di Veto' },
-  guido: { prompt: 'documentation-engineer.md', canon: '08_technical_documentation_canon.md', title: 'Volume 08: Technical Documentation, Docs-as-Code & Diátaxis Framework' }
+  guido: { prompt: 'documentation-engineer.md', canon: '08_technical_documentation_canon.md', title: 'Volume 08: Technical Documentation, Docs-as-Code & Diátaxis Framework' },
+  qwen: { prompt: 'qwen.md', canon: '05_qa_and_defect_prevention_canon.md', title: 'Oracle Algoritmico Qwen: Complessità O(N) & Bug Cracking' },
+  aragon: { prompt: 'aragon.md', canon: '01_software_architecture_canon.md', title: 'Oracle Supremo Gemini 4 Aragon: Visione Sistemica Multi-Dominio' },
+  pacioli: { prompt: 'pacioli.md', canon: '11_privacy_gdpr_and_evidence_canon.md', title: 'Stanza Fenice: Contabilità OIC 12 & Pre-Fisco IRES/IRAP' },
+  biagi: { prompt: 'biagi.md', canon: '11_privacy_gdpr_and_evidence_canon.md', title: 'Stanza Fenice: Costo del Lavoro B.9, CCNL & Cassa F24' },
+  munari: { prompt: 'munari.md', canon: '04_ui_ux_design_canon.md', title: 'Stanza Fenice: Plain Language Fiscale & Bento Tesoreria' },
+  ogilvy: { prompt: 'ogilvy.md', canon: '08_technical_documentation_canon.md', title: 'Stanza Stampa: Head of Copywriting & Direct Response' },
+  godin: { prompt: 'godin.md', canon: '08_technical_documentation_canon.md', title: 'Stanza Stampa: Marketing Strategy & Purple Cow Positioning' },
+  cialdini: { prompt: 'cialdini.md', canon: '11_privacy_gdpr_and_evidence_canon.md', title: 'Stanza Stampa: Conversion Optimization (CRO) & Persuasione Etica' },
+  vaynerchuk: { prompt: 'vaynerchuk.md', canon: '08_technical_documentation_canon.md', title: 'Stanza Stampa: Distribuzione Multicanale & Dev Storytelling' }
 };
 
 function isLoopbackHost(host) {
@@ -154,7 +165,7 @@ function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
     req.on('data', (chunk) => {
       bytes += chunk.length;
       if (bytes > maxBytes) {
-        req.destroy();
+        if (typeof req.destroy === 'function') req.destroy();
         const err = new Error('Payload Too Large');
         err.status = 413;
         reject(err);
@@ -302,10 +313,10 @@ export function createMissionControlStudioServer(config = {}) {
   const referencesDir = path.resolve(config.referencesDir || path.join(rootDir, 'portable', 'engineering-team', 'references'));
   const agentsDir = path.resolve(config.agentsDir || path.join(rootDir, 'portable', 'engineering-team', 'agents'));
 
-  const host = config.host || process.env.STUDIO_HOST || process.env.HOST || '0.0.0.0';
+  const host = config.host || process.env.STUDIO_HOST || process.env.HOST || '127.0.0.1';
   const port = config.port !== undefined
     ? Number(config.port)
-    : Number(process.env.STUDIO_PORT || process.env.PORT || 8788);
+    : Number(process.env.STUDIO_PORT || process.env.PORT || 8787);
   const brainDir = config.brainDir || process.env.ANTIGRAVITY_BRAIN_DIR;
 
   const isLanExposed = !isLoopbackHost(host);
@@ -350,11 +361,6 @@ export function createMissionControlStudioServer(config = {}) {
     if (cookies.mc_auth && isValidAuthCookie(cookies.mc_auth)) {
       return true;
     }
-    const ip = getClientIp(req);
-    const isLoopbackIp = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
-    if (isLoopbackIp && isAllowedLoopbackHostHeader(req.headers.host)) {
-      return true;
-    }
     return false;
   }
 
@@ -386,6 +392,11 @@ export function createMissionControlStudioServer(config = {}) {
       authFailBuckets.set(ip, b);
     }
     b.count += 1;
+    if (authFailBuckets.size > 1000) {
+      for (const [k, v] of authFailBuckets.entries()) {
+        if ((now - v.startMs) > AUTH_FAIL_WINDOW_MS) authFailBuckets.delete(k);
+      }
+    }
     return b.count;
   }
 
@@ -401,6 +412,11 @@ export function createMissionControlStudioServer(config = {}) {
       rateBuckets.set(ip, bucket);
     }
     bucket.count += 1;
+    if (rateBuckets.size > 1000) {
+      for (const [k, b] of rateBuckets.entries()) {
+        if ((now - b.startMs) > RATE_WINDOW_MS) rateBuckets.delete(k);
+      }
+    }
     return bucket.count <= RATE_LIMIT_MAX;
   }
 
@@ -896,19 +912,47 @@ export function createMissionControlStudioServer(config = {}) {
       }
     }
 
-    // Route: POST /api/triage (Intelligent Request Triage Engine)
+    // Route: POST /api/triage (Intelligent Request Triage Engine - Hardened & Async @geohot)
     if (pathname === '/api/triage' && method === 'POST') {
+      if (authEnabled && isAuthBlocked(ip)) {
+        return sendProblem(res, 429, 'Too Many Failed Attempts', 'Authentication temporarily rate-limited.', {
+          'Retry-After': '60'
+        });
+      }
+      if (authEnabled && !isAuthorized(req)) {
+        recordAuthFailure(ip);
+        return sendProblem(res, 401, 'Unauthorized', 'Authentication required for triage engine.', {
+          'WWW-Authenticate': 'Bearer realm="Antigravity Mission Control Studio"'
+        });
+      }
+      clearAuthFailure(ip);
+
       try {
-        const body = await readJsonBody(req);
+        const body = await readJsonBody(req, 4096);
         const query = String(body.request || body.query || '').trim();
         if (!query) {
           return sendProblem(res, 400, 'Bad Request', 'Parametro request obbligatorio.');
         }
+        if (query.length > 4096) {
+          return sendProblem(res, 413, 'Payload Too Large', 'Parametro request supera la dimensione massima consentita (4KB).');
+        }
         const triageScript = triageScriptPath;
         let triageResult = {};
         if (fs.existsSync(triageScript)) {
-          const out = child_process.execFileSync('python3', [triageScript, '--triage', query, '--json'], { encoding: 'utf8', timeout: 5000 });
-          triageResult = JSON.parse(out);
+          triageResult = await new Promise((resolve, reject) => {
+            child_process.execFile('python3', [triageScript, `--triage=${query}`, '--json'], {
+              encoding: 'utf8',
+              timeout: 5000,
+              maxBuffer: 1024 * 1024
+            }, (err, stdout, stderr) => {
+              if (err) return reject(new Error(stderr || err.message));
+              try {
+                resolve(JSON.parse(stdout));
+              } catch (parseErr) {
+                reject(new Error(`Output JSON non valido da triage script: ${parseErr.message}`));
+              }
+            });
+          });
         }
         res.writeHead(200, {
           ...securityHeaders,
@@ -917,7 +961,9 @@ export function createMissionControlStudioServer(config = {}) {
         });
         return res.end(JSON.stringify({ success: true, triage: triageResult }));
       } catch (err) {
-        return sendProblem(res, 500, 'Triage Error', `Errore durante il triage: ${err.message}`);
+        const status = err.status || 500;
+        const title = status === 413 ? 'Payload Too Large' : (status === 400 ? 'Bad Request' : 'Triage Error');
+        return sendProblem(res, status, title, `Errore durante il triage: ${err.message}`);
       }
     }
 

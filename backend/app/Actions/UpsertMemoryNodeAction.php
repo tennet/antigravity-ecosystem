@@ -168,16 +168,15 @@ final class UpsertMemoryNodeAction
                 $recoveredNode = MemoryNode::query()
                     ->where('tenant_id', $data->tenantId)
                     ->where('checksum_sha256', $checksum)
+                    ->lockForUpdate()
                     ->firstOrFail();
 
                 $wasUpdated = false;
 
-                // Lock the record by primary key if embedding update needed
+                // Update vector embedding if needed (record already locked)
                 if ($data->vectorEmbedding !== null && $recoveredNode->vector_embedding !== $data->vectorEmbedding) {
-                    $locked = MemoryNode::query()->where('id', $recoveredNode->id)->lockForUpdate()->firstOrFail();
-                    $locked->vector_embedding = $data->vectorEmbedding;
-                    $locked->save();
-                    $recoveredNode = $locked;
+                    $recoveredNode->vector_embedding = $data->vectorEmbedding;
+                    $recoveredNode->save();
                     $wasUpdated = true;
                 }
 
@@ -268,9 +267,9 @@ final class UpsertMemoryNodeAction
      * @param int $depth
      * @return array<string|int, mixed>
      */
-    private function canonicalizeArray(array $array, int $depth = 0): array
+    private function canonicalizeArray(array $array, int $depth = 1): array
     {
-        if ($depth >= self::MAX_PROPERTIES_DEPTH) {
+        if ($depth > self::MAX_PROPERTIES_DEPTH) {
             throw new \InvalidArgumentException(
                 "Properties nesting level exceeds maximum permitted depth (" . self::MAX_PROPERTIES_DEPTH . ")."
             );
